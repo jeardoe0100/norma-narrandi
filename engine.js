@@ -92,9 +92,9 @@ function Engine(catalog,factors){
     const liked=b.g.filter(g=>(P.G.a[g]||0)>.12).sort((x,y)=>P.G.a[y]*idf(y)-P.G.a[x]*idf(x)).slice(0,2);
     return{book:best&&best.b,why:best&&best.why,genres:liked}}
 
-  function recommend(books,signals,prefs,opt){
-    opt=opt||{};const P=profile(books,signals,prefs),n=opt.n||24;
-    const have=new Set(books.map(b=>b.id)),no=new Set(signals.map(f=>f.b.id));
+  // Every book this reader could be shown, scored and sorted. recommend() and the mixes in fun.js both draw from it.
+  function candidates(books,signals,P,opt){
+    opt=opt||{};const have=new Set(books.map(b=>b.id)),no=new Set(signals.map(f=>f.b.id));
     const names=new Set(books.concat(signals.map(f=>f.b)).map(b=>key(b)));
     const ser={},held=new Set(books.concat(signals.map(f=>f.b)).map(b=>b.s).filter(Boolean));for(const b of books)if(b.s&&(b.status==='read'||b.status==='reading')){const bad=(b.quick&&b.quick<=2)||(rated(b.r)>=3&&avgOf(b.r)<2.6);const e=ser[b.s]||(ser[b.s]={max:0,bad:false});e.max=Math.max(e.max,b.k||0);e.bad=e.bad||bad}
     const pool=[],next=[];
@@ -113,6 +113,10 @@ function Engine(catalog,factors){
       x.z=cold?0:Math.min(5,(x.cf-mu)/sd);
       x.score=.5*x.z+3.2*x.gs+.9*clamp((b.avg||3.8)-3.9,-1,.6)+(1-tone)*.22*Math.log10(1+(b.cnt||0))+.5*clamp(P.au[last(b.a)]||0,-1,1)}
     pool.sort((x,y)=>y.score-x.score);
+    return{pool,next}}
+
+  function recommend(books,signals,prefs,opt){
+    opt=opt||{};const P=profile(books,signals,prefs),n=opt.n||24,{pool,next}=candidates(books,signals,P,opt);
     const top=pool.slice(0,260);
     const base=mean(CATS.map(q=>P.cm[q]));
     const W=(prefs&&prefs.weights)||{};
@@ -141,7 +145,7 @@ function Engine(catalog,factors){
       let s=Math.log10(1+(b.cnt||0));if(t===f)s+=6;else if(t.startsWith(f))s+=2.5;if(fold(last(b.a))===f)s+=2;if(b.x)s-=1;if(SKIP.test(b.t))s-=2;if(b.k>1)s-=.2*Math.min(b.k,5);o.push([s,b])}
     return o.sort((x,y)=>y[0]-x[0]).slice(0,n||40).map(x=>x[1])}
   function match(t,a){const k=key({t,a});for(const b of catalog)if(key(b)===k)return b;return null}
-  return{recommend,profile,predict,search,match,genreTaste,evidence,byId,key,similar:(b,n,ok)=>{const v=vec(b);return catalog.filter(x=>x.core>=0&&x.id!==b.id&&!x.x&&(!ok||ok(x))&&!SKIP.test(x.t)).map(x=>[cos(v,core(x.core))+.3*jac(x.g,b.g),x]).sort((p,q)=>q[0]-p[0]).slice(0,n).map(x=>x[1])}}}
+  return{recommend,candidates,because,profile,predict,search,match,genreTaste,evidence,byId,key,similar:(b,n,ok)=>{const v=vec(b);return catalog.filter(x=>x.core>=0&&x.id!==b.id&&!x.x&&(!ok||ok(x))&&!SKIP.test(x.t)).map(x=>[cos(v,core(x.core))+.3*jac(x.g,b.g),x]).sort((p,q)=>q[0]-p[0]).slice(0,n).map(x=>x[1])}}}
 const row=(r,G,core)=>({id:'b'+r[0],gid:r[0],t:r[1],s:r[2],k:r[3],a:r[4],y:r[5],p:r[6],avg:r[7],cnt:r[8],g:r[9].map(i=>G[i]),x:!!r[10],core});
 root.Engine=Object.assign(Engine,{CATS,total,avgOf,rated,row});
 if(typeof module!=='undefined')module.exports=root.Engine;
