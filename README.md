@@ -2,6 +2,7 @@
 
 A personal book rating app. This repository is the website itself: whatever is on the `main` branch is what Vercel serves.
 
+- Series pages: `series.js` puts a series in order; `later.js` lists newer volumes the catalogue is missing. Add a line there when a new one comes out.
 - Grading guide, the long version: `guide.js`. Rating quiz questions: `quiz.js`.
 - Screens: `src/app.jsx`. Daily mixes, reader types, facts, stamps, recaps and the drawn jackets: `fun.js`. Category wording: `rubric.js`. Suggestions: `engine.js`. Book lookup and covers: `lookup.js`.
 - After any change, run `node tools/build.js` and commit everything. It rebuilds `app.js` and gives `sw.js` a new version, which is how phones know to update.
