@@ -32,6 +32,9 @@ window.Lookup={live,genres,
   async series(name,author){if(!live)return[];const q='series_name:'+JSON.stringify(name.replace(/["\\]/g,''))+' AND author_name:'+JSON.stringify(author.replace(/["\\]/g,''));
     const d=await get(OL+'/search.json?q='+encodeURIComponent(q)+'&fields='+F+'&limit=60'),key=Series.norm(name);
     return(d.docs||[]).filter(x=>x.key&&x.title).map(x=>{const s=inSeries(x).find(y=>Series.norm(y.n)===key);return s&&s.k>0?{k:s.k,b:{...fromOL(x),s:s.n,k:s.k}}:null}).filter(Boolean)},
+  // Other books by an author. Open Library holds many stray records, so a book needs some readers, or a cover if it is recent.
+  async author(name){if(!live)return[];const d=await get(OL+'/search.json?q='+encodeURIComponent('author_name:'+JSON.stringify(name.replace(/["\\]/g,''))+' AND language:eng')+'&fields='+F+'&limit=100'),k=Series.akey(name),y=new Date().getFullYear()-7;
+    return(d.docs||[]).filter(x=>x.key&&x.title&&(x.author_name||[]).some(a=>Series.akey(a)===k)&&!Series.SET.test(x.title)&&((x.ratings_count||0)>=5||x.first_publish_year>=y&&x.cover_i)).map(fromOL)},
   async cover(b){const d=await get(OL+'/search.json?title='+encodeURIComponent(b.t.split(/[:(]/)[0].trim())+'&author='+encodeURIComponent(b.a.split(',')[0])+'&fields=key,cover_i&limit=5');const x=(d.docs||[]).find(x=>x.cover_i);return x?x.cover_i:0},
   async about(b){
     if(live){let key=b.ol;if(!key){const r=await olSearch(b.t+' '+b.a.split(',')[0],3);if(!r[0])return{text:''};key=r[0].ol;b={...b,cov:r[0].cov}}

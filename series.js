@@ -10,7 +10,7 @@ const SET=/box(ed)? ?set|boxset|\bset #?\d|omnibus|collection|trilogy|complete |
 const who=b=>fold((b.a||'').split(',')[0]),title=b=>fold(b.t.split(/[:(]/)[0]);
 // The series a book belongs to: [{n: name, k: place in it}]
 let known;const look=b=>{if(!known){known=new Map();for(const r of root.LATER||[])known.set(fold(r[2])+'|'+fold(r[5]||r[3]).split(' ').pop(),r)}return known.get(fold(b.t)+'|'+who(b).split(' ').pop())};
-function names(b){if(!b.s){const r=look(b);return r?[{n:r[0],k:r[1]}]:[]}const p=b.s.split(';'),o=[];p.forEach((x,i)=>{const m=x.match(/^(.*?)[\s,]*#\s*(\d+(?:\.\d+)?)(.*)$/);if(m&&m[1].trim())o.push({n:m[1].trim(),k:+m[2],part:/part/i.test(m[3])});else{const n=x.replace(/[\s,]*#.*$/,'').trim();if(n)o.push({n,k:i===p.length-1?b.k||0:0,part:/#/.test(x)})}});return o}
+function names(b){if(!b.s){const r=look(b),m=!r&&b.t.match(/\(([^()#]+?),?\s*#(\d+(?:\.\d+)?)(?![\d-])/);return r?[{n:r[0],k:r[1]}]:m?[{n:m[1].trim(),k:+m[2]}]:[]}const p=b.s.split(';'),o=[];p.forEach((x,i)=>{const m=x.match(/^(.*?)[\s,]*#\s*(\d+(?:\.\d+)?)(.*)$/);if(m&&m[1].trim())o.push({n:m[1].trim(),k:+m[2],part:/part/i.test(m[3])});else{const n=x.replace(/[\s,]*#.*$/,'').trim();if(n)o.push({n,k:i===p.length-1?b.k||0:0,part:/#/.test(x)})}});return o}
 const cache=new WeakMap();
 function index(eng){let ix=cache.get(eng);if(ix)return ix;ix=new Map();for(const b of eng.byId.values())for(const s of names(b)){const k=norm(s.n);if(!ix.has(k))ix.set(k,[]);ix.get(k).push({b,k:s.k,n:s.n,part:s.part})}cache.set(eng,ix);return ix}
 // Two authors can use one series name. Keep books that share an author with this one, then add others only where they continue the numbering
@@ -40,6 +40,28 @@ function build(eng,b,s,lib,more){const key=norm(s.n),all=(index(eng).get(key)||[
   const given=(root.LATER||[]).find(r=>norm(r[0])===key);return{key,name:given?given[0]:name?name[0]:s.n,list:numbered,loose,extra,gaps}}
 // Rows of later.js for this series. A catalogue book with the same title wins, so its cover, genres and ratings are used.
 const later=(eng,s,b)=>{const key=norm(s.n),kin=new Set((index(eng).get(key)||[]).map(x=>who(x.b)).concat(who(b)));return(root.LATER||[]).filter(r=>norm(r[0])===key&&(kin.has(fold(r[3]))||kin.has(fold(r[5])))).map(r=>{const a=r[5]||r[3],hit=eng.match(r[2],a);return{k:r[1],b:hit||{id:'l'+key.replace(/ /g,'-')+'-'+fold(r[2]).replace(/ /g,'-').slice(0,40),t:r[2],a,s:r[0],k:r[1],y:r[4],p:0,avg:0,cnt:0,g:(b.g||[]).slice(0,5),core:-1}}})};
-root.Series={names,norm,build,index,later,fold};
+/* ---------- one author ---------- */
+// "Kurt Vonnegut Jr." and "Kurt Vonnegut", "Renée Ahdieh" and "Renee Ahdieh" are the same person.
+const akey=a=>fold(a).replace(/ (jr|sr)$/,'').replace(/ /g,'');
+const NOBODY=new Set(['','anonymous','unknown','unknownauthor','various','more']);
+const authors=b=>(b.a||'').split(',').map(x=>x.trim()).filter(Boolean).map(a=>({a,real:!NOBODY.has(akey(a))}));
+const by=(b,k)=>(b.a||'').split(',').some(a=>akey(a)===k);
+// The catalogue's "not English" mark is wrong for plenty of English books (Cujo, Christine), so only another alphabet counts.
+const foreign=b=>b.x&&/[^\u0000-\u024f\u2000-\u206f]/.test(b.t);
+const acache=new WeakMap();
+function aindex(eng){let m=acache.get(eng);if(m)return m;m=new Map();for(const b of eng.byId.values())for(const a of new Set((b.a||'').split(',').map(akey)))m.has(a)?m.get(a).push(b):m.set(a,[b]);acache.set(eng,m);return m}
+// Everything by one author: series in order, then books that stand alone, then sets and foreign editions.
+function author(eng,name,lib){const key=akey(name),all=(aindex(eng).get(key)||[]).slice(),have=new Set(all.map(b=>b.id));
+  for(const b of Object.values(lib||{}))if(!have.has(b.id)&&by(b,key)){all.push(b);have.add(b.id)}
+  const keys=new Map();for(const b of all)for(const s of names(b)){const k=norm(s.n);if(!keys.has(k))keys.set(k,{b,s})}
+  // Series known only from later.js
+  for(const r of root.LATER||[])if(akey(r[5]||r[3])===key&&!keys.has(norm(r[0])))keys.set(norm(r[0]),{b:{id:'-',t:'',a:name,g:[]},s:{n:r[0],k:0},bare:true});
+  const groups=[],used=new Set(),extra=[],seen=new Set(),take=x=>{used.add(x.b.id);seen.add(title(x.b))};
+  const built=[...keys.values()].map(({b,s,bare})=>{const r=build(eng,b,s,lib,later(eng,s,b));const mineOnly=x=>x.b.id!=='-'&&by(x.b,key)&&!(foreign(x.b)&&!(lib&&lib[x.b.id]));return{s,b:bare?(r.list[0]||{b}).b:b,name:r.name,list:[...r.list,...r.loose].filter(mineOnly),extra:r.extra.filter(x=>by(x.b,key))}}).sort((x,y)=>y.list.length-x.list.length);
+  for(const g of built){const l=g.list.filter(x=>!used.has(x.b.id));g.extra.forEach(x=>{if(!used.has(x.b.id)){used.add(x.b.id);extra.push(x)}});if(l.length>1&&l.length>=g.list.length/2){l.forEach(take);groups.push({...g,list:l})}}
+  const solo=[];for(const x of built.flatMap(g=>g.list).concat(all.map(b=>({b,k:0}))).sort((x,y)=>(y.b.cnt||0)-(x.b.cnt||0))){if(used.has(x.b.id))continue;used.add(x.b.id);const t=title(x.b),own=lib&&lib[x.b.id];if(!own&&(foreign(x.b)||SET.test(x.b.t)||seen.has(t))){extra.push(x);continue}seen.add(t);solo.push({b:x.b,k:0})}
+  solo.sort((x,y)=>(x.b.y||9999)-(y.b.y||9999));groups.sort((x,y)=>Math.max(...y.list.map(z=>z.b.cnt||0))-Math.max(...x.list.map(z=>z.b.cnt||0)));
+  return{key,groups,solo,extra,all:[...groups.flatMap(g=>g.list),...solo]}}
+root.Series={author,authors,akey,title,SET,names,norm,build,index,later,fold};
 if(typeof module!=='undefined')module.exports=root.Series;
 })(typeof window!=='undefined'?window:globalThis);
