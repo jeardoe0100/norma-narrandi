@@ -35,6 +35,8 @@ window.Lookup={live,genres,
   // Other books by an author. Open Library holds many stray records, so a book needs some readers, or a cover if it is recent.
   async author(name){if(!live)return[];const d=await get(OL+'/search.json?q='+encodeURIComponent('author_name:'+JSON.stringify(name.replace(/["\\]/g,''))+' AND language:eng')+'&fields='+F+'&limit=100'),k=Series.akey(name),y=new Date().getFullYear()-7;
     return(d.docs||[]).filter(x=>x.key&&x.title&&(x.author_name||[]).some(a=>Series.akey(a)===k)&&!Series.SET.test(x.title)&&((x.ratings_count||0)>=5||x.first_publish_year>=y&&x.cover_i)).map(fromOL)},
+  // A scanned barcode. The catalogue's own copy wins, so its ratings, genres and suggestions come along.
+  async isbn(n,E){const d=await get(OL+'/search.json?isbn='+encodeURIComponent(n)+'&fields='+F+'&limit=3'),x=(d.docs||[]).find(x=>x.key&&x.title);if(!x)return null;const b=fromOL(x);return E.match(b.t,b.a)||b},
   async cover(b){const d=await get(OL+'/search.json?title='+encodeURIComponent(b.t.split(/[:(]/)[0].trim())+'&author='+encodeURIComponent(b.a.split(',')[0])+'&fields=key,cover_i&limit=5');const x=(d.docs||[]).find(x=>x.cover_i);return x?x.cover_i:0},
   async about(b){
     if(live){let key=b.ol;if(!key){const r=await olSearch(b.t+' '+b.a.split(',')[0],3);if(!r[0])return{text:''};key=r[0].ol;b={...b,cov:r[0].cov}}

@@ -7,7 +7,9 @@ A personal book rating app. This repository is the website itself: whatever is o
 - Grading guide, the long version: `guide.js`. Rating quiz questions: `quiz.js`.
 - Screens: `src/app.jsx`. Daily mixes, reader types, facts, stamps, recaps and the drawn jackets: `fun.js`. Category wording: `rubric.js`. Suggestions: `engine.js`. Book lookup and covers: `lookup.js`.
 - After any change, run `node tools/build.js` and commit everything. It rebuilds `app.js` and gives `sw.js` a new version, which is how phones know to update.
-- No reading data is stored here. Each person's library stays on their own device.
+- Friends: `api/nn.js` is the server, a Vercel function storing its data in an Upstash Redis database connected to the Vercel project. `cloud.js` is the phone's side of it, `social.js` compares two readers. Accounts are invite-only: the first person to join needs no code, everyone else needs a friend's.
+- No reading data is in this repository. A library lives on its owner's device, and in the Redis database if they joined Friends.
+- The barcode scanner is ZXing (Apache 2.0), loaded only when used: `vendor/zxing.js`.
 
 Fonts: Caprasimo and Figtree, both under the SIL Open Font License (see `fonts/`).
 

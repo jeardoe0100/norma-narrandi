@@ -11,7 +11,7 @@
     const [y, m, d] = s.split("-").map(Number);
     return new Date(y, m - 1, d).toLocaleDateString(void 0, { month: "short", day: "numeric", year: "numeric" });
   };
-  const many = (n, w) => n + " " + w + (n === 1 ? "" : "s");
+  const many = (n, w, ws) => n + " " + (n === 1 ? w : ws || w + "s");
   const big = (n) => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "k" : String(n);
   const band = (t) => BANDS.find((b) => t >= b[0])[1];
   const STATUS = [["want", "To read"], ["reading", "Reading"], ["read", "Read"], ["dnf", "Stopped"]];
@@ -110,7 +110,7 @@
   const HUE = { characters: "#ff9fc5", relationships: "#ff5c38", communication: "#86c9ff", prose: "#fff3dc", world: "#b9e05c", tropes: "#ffc233", plot: "#ff8a3d", pacing: "#8fe0c2", payoff: "#b8a2ff", impact: "#4fb8a2" };
   const Bar = ({ name, v, max = 5, show, hue }) => /* @__PURE__ */ React.createElement("div", { className: "bar" }, /* @__PURE__ */ React.createElement("span", null, name), /* @__PURE__ */ React.createElement("u", null, /* @__PURE__ */ React.createElement("i", { style: { background: hue, width: Math.max(0, v / max * 100) + "%" } })), /* @__PURE__ */ React.createElement("b", null, show ?? v.toFixed(1)));
   const Seg = ({ opts, value, onPick, label }) => /* @__PURE__ */ React.createElement("div", { className: "seg", role: "group", "aria-label": label }, opts.map(([v, n]) => /* @__PURE__ */ React.createElement("button", { key: v, "aria-pressed": value === v, onClick: () => onPick(v) }, n)));
-  function Sheet({ title, onClose, children, bare }) {
+  function Sheet({ title, onClose, children, bare: bare2 }) {
     const r = useRef();
     useEffect(() => {
       const old = document.activeElement;
@@ -128,10 +128,10 @@
         old && old.focus && old.focus({ preventScroll: true });
       };
     }, []);
-    return /* @__PURE__ */ React.createElement("div", { className: "veil", onClick: (e) => e.target === e.currentTarget && onClose() }, /* @__PURE__ */ React.createElement("section", { className: "sheet", role: "dialog", "aria-modal": "true", "aria-label": title, tabIndex: -1, ref: r }, /* @__PURE__ */ React.createElement("div", { className: "shead" + (bare ? " bare" : "") }, /* @__PURE__ */ React.createElement("b", null, title), /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: onClose }, "Done")), /* @__PURE__ */ React.createElement("div", { className: "sbody" }, children)));
+    return /* @__PURE__ */ React.createElement("div", { className: "veil", onClick: (e) => e.target === e.currentTarget && onClose() }, /* @__PURE__ */ React.createElement("section", { className: "sheet", role: "dialog", "aria-modal": "true", "aria-label": title, tabIndex: -1, ref: r }, /* @__PURE__ */ React.createElement("div", { className: "shead" + (bare2 ? " bare" : "") }, /* @__PURE__ */ React.createElement("b", null, title), /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: onClose }, "Done")), /* @__PURE__ */ React.createElement("div", { className: "sbody" }, children)));
   }
   const sername = (b) => Series.names(b).map((s) => s.n + (s.k ? " #" + s.k : "")).join(" and ");
-  const meta = (b, bare) => [bare ? "" : sername(b), b.y ? b.y < 0 ? -b.y + " BC" : b.y : "", b.p && b.p + " pages"].filter(Boolean).join(" · ");
+  const meta = (b, bare2) => [bare2 ? "" : sername(b), b.y ? b.y < 0 ? -b.y + " BC" : b.y : "", b.p && b.p + " pages"].filter(Boolean).join(" · ");
   const LEVEL = ["#ff5c38", "#ff8a3d", "#ffc233", "#b9e05c", "#8fe0c2"];
   const BITS = ["#ff5c38", "#ffc233", "#ff9fc5", "#86c9ff", "#b9e05c", "#b8a2ff"];
   const Confetti = () => /* @__PURE__ */ React.createElement("div", { className: "conf", "aria-hidden": "true" }, Array.from({ length: 34 }, (_, i) => /* @__PURE__ */ React.createElement("i", { key: i, style: { left: i * 29.7 % 100 + "%", background: BITS[i % 6], animationDelay: i * 37 % 40 / 100 + "s", "--x": i * 53 % 60 - 30 + "px", "--r": i * 97 % 720 - 360 + "deg" } })));
@@ -286,7 +286,7 @@
   }
   const Chev = () => /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 8 13", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: "M1.500 1.500l5 5-5 5", fill: "none", stroke: "currentColor", strokeWidth: "2.200", strokeLinecap: "round", strokeLinejoin: "round" }));
   function BookSheet({ b0 }) {
-    const { lib, eng, prefs, signals, put, patch, takeOff, close, open, P, say, feedback } = use();
+    const { lib, eng, prefs, signals, put, patch, takeOff, close, open, P, say, feedback, store } = use();
     const b = lib[b0.id] ? { ...slim(b0), ...lib[b0.id] } : slim(b0), mine = !!lib[b0.id];
     const [about, setAbout] = useState(b.about ? { text: b.about, from: b.aboutFrom } : null), [busy, setBusy] = useState(false), [err, setErr] = useState("");
     const [can, setCan] = useState(false);
@@ -316,8 +316,17 @@
       if (s === "reading" && !b.started) x.started = today();
       patch(b, x);
     };
+    const pg0 = useRef(b.page || null);
     const ink = Fun.cloth(b);
-    return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { ref: top, className: "bhead", style: { background: ink[0], color: ink[4] } }, /* @__PURE__ */ React.createElement(Art, { kind: Fun.motif(b.t + "h"), ink }), /* @__PURE__ */ React.createElement(Cover, { b }), /* @__PURE__ */ React.createElement("div", { className: "col", style: { gap: 6 } }, /* @__PURE__ */ React.createElement("h2", null, b.t), /* @__PURE__ */ React.createElement("div", { className: "who" }, Series.authors(b).map((x) => x.real ? /* @__PURE__ */ React.createElement("button", { key: x.a, className: "serl", "aria-label": "See every book by " + x.a, onClick: () => open({ type: "author", a: x.a }, true) }, x.a, /* @__PURE__ */ React.createElement(Chev, null)) : /* @__PURE__ */ React.createElement("span", { key: x.a }, x.a))), Series.names(b).map((s) => /* @__PURE__ */ React.createElement("button", { key: s.n, className: "serl", "aria-label": "See every book in " + s.n, onClick: () => open({ type: "series", b, s }, true) }, s.n, s.k ? " #" + s.k : "", /* @__PURE__ */ React.createElement(Chev, null))), /* @__PURE__ */ React.createElement("p", { className: "sm soft" }, meta(b, true)), b.cnt > 0 && /* @__PURE__ */ React.createElement("p", { className: "sm soft" }, "Readers' average ", b.avg.toFixed(2), " of 5, from ", big(b.cnt), " ratings"), b.src && /* @__PURE__ */ React.createElement("p", { className: "sm soft" }, b.src))), b.g.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "chips wrapc" }, b.g.map((g) => /* @__PURE__ */ React.createElement("span", { className: "tag", key: g }, g))), /* @__PURE__ */ React.createElement("div", { className: "col" }, /* @__PURE__ */ React.createElement(Seg, { label: "Shelf", opts: STATUS, value: b.status, onPick: set }), /* @__PURE__ */ React.createElement("div", { className: "row" }, /* @__PURE__ */ React.createElement("button", { className: "btn", "aria-pressed": !!b.owned, onClick: () => b.owned && !b.status && !rated(b.r) ? takeOff([b], "owned") : patch(b, { owned: !b.owned }) }, b.owned ? "I own it" : "Mark as owned"), /* @__PURE__ */ React.createElement("button", { className: "btn", "aria-pressed": !!b.fav, onClick: () => patch(b, { fav: !b.fav }) }, b.fav ? "Favorite" : "Mark as favorite"), mine && (b.status || rated(b.r) > 0 || !b.owned) && /* @__PURE__ */ React.createElement("button", { className: "btn bad", onClick: () => takeOff([b], b.status || "library") }, "Remove from ", b.status ? SNAME[b.status] : "library")), b.status === "reading" && /* @__PURE__ */ React.createElement("div", { className: "two" }, /* @__PURE__ */ React.createElement("label", { className: "f" }, "Page I'm on", /* @__PURE__ */ React.createElement("input", { type: "number", inputMode: "numeric", min: "0", value: b.page ?? "", onChange: (e) => patch(b, { page: e.target.value === "" ? null : Math.max(0, +e.target.value) }) })), /* @__PURE__ */ React.createElement("label", { className: "f" }, "Total pages", /* @__PURE__ */ React.createElement("input", { type: "number", inputMode: "numeric", min: "0", value: b.p || "", onChange: (e) => patch(b, { p: +e.target.value || 0 }) }))), b.status === "reading" && b.p > 0 && b.page > 0 && /* @__PURE__ */ React.createElement("div", { className: "bar", style: { gridTemplateColumns: "minmax(0,1fr) 54px" } }, /* @__PURE__ */ React.createElement("u", null, /* @__PURE__ */ React.createElement("i", { style: { width: Math.min(100, b.page / b.p * 100) + "%" } })), /* @__PURE__ */ React.createElement("b", null, Math.min(100, Math.round(b.page / b.p * 100)), "%")), b.status === "read" && /* @__PURE__ */ React.createElement("label", { className: "f" }, "Finished on", /* @__PURE__ */ React.createElement("input", { type: "date", value: b.finished || "", onChange: (e) => patch(b, { finished: e.target.value }) }))), pred && /* @__PURE__ */ React.createElement("section", { className: "panel" }, /* @__PURE__ */ React.createElement("div", { className: "row sp" }, /* @__PURE__ */ React.createElement("h3", null, "Estimated for you"), /* @__PURE__ */ React.createElement("span", { className: "est" }, pred.total, /* @__PURE__ */ React.createElement("small", null, " / 50"))), /* @__PURE__ */ React.createElement("p", { className: "sm soft" }, "From how you scored the most similar books on your shelves."), /* @__PURE__ */ React.createElement("div", null, CATS.map((c) => /* @__PURE__ */ React.createElement(Bar, { key: c, name: RUBRIC.find((x) => x.id === c).name, v: pred.cats[c], hue: HUE[c] })))), about && about.text ? /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h3", null, "About this book"), /* @__PURE__ */ React.createElement("p", { style: { whiteSpace: "pre-line" } }, about.text), /* @__PURE__ */ React.createElement("p", { className: "sm soft" }, about.from)) : about ? /* @__PURE__ */ React.createElement("p", { className: "soft" }, "No description found for this book.") : can && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("button", { className: "btn", disabled: busy, onClick: doAbout }, busy ? "Looking it up" : "What is it about?"), err && /* @__PURE__ */ React.createElement("p", { className: "sm", role: "alert", style: { color: "var(--bad)", marginTop: 8 } }, err)), b.status === "read" || b.status === "dnf" || b.status === "reading" || rated(b.r) > 0 ? /* @__PURE__ */ React.createElement(Rate, { b }) : /* @__PURE__ */ React.createElement("button", { className: "btn pri", onClick: () => set("read") }, "I've read this. Rate it"), b.predAtRating && rated(b.r) >= 3 && /* @__PURE__ */ React.createElement("p", { className: "soft" }, "The app estimated ", b.predAtRating, " before you rated it. You gave it ", total(b.r), "."), mine && /* @__PURE__ */ React.createElement("label", { className: "f" }, "Notes", /* @__PURE__ */ React.createElement("textarea", { value: b.notes || "", placeholder: "Favorite scenes, who lent it to you, why it worked", onChange: (e) => patch(b, { notes: e.target.value }) })), !mine && /* @__PURE__ */ React.createElement("div", { className: "row" }, /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => feedback(b, 1) }, "More like this"), /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => open({ type: "no", b }) }, "Not for me")), like.length > 0 && /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h3", null, "Readers of this also rate highly"), /* @__PURE__ */ React.createElement("div", { className: "strip" }, like.map((x) => /* @__PURE__ */ React.createElement("button", { key: x.id, onClick: () => open({ type: "book", b: x }, true) }, /* @__PURE__ */ React.createElement(Cover, { b: x }), /* @__PURE__ */ React.createElement("span", null, x.t))))), /* @__PURE__ */ React.createElement("div", { className: "row sp sm" }, /* @__PURE__ */ React.createElement("a", { href: "https://openlibrary.org/search?q=" + encodeURIComponent(b.t + " " + b.a.split(",")[0]), target: "_blank", rel: "noopener" }, "Open Library"), b.gid && /* @__PURE__ */ React.createElement("a", { href: "https://www.goodreads.com/book/show/" + b.gid, target: "_blank", rel: "noopener" }, "Goodreads page")));
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { ref: top, className: "bhead", style: { background: ink[0], color: ink[4] } }, /* @__PURE__ */ React.createElement(Art, { kind: Fun.motif(b.t + "h"), ink }), /* @__PURE__ */ React.createElement(Cover, { b }), /* @__PURE__ */ React.createElement("div", { className: "col", style: { gap: 6 } }, /* @__PURE__ */ React.createElement("h2", null, b.t), /* @__PURE__ */ React.createElement("div", { className: "who" }, Series.authors(b).map((x) => x.real ? /* @__PURE__ */ React.createElement("button", { key: x.a, className: "serl", "aria-label": "See every book by " + x.a, onClick: () => open({ type: "author", a: x.a }, true) }, x.a, /* @__PURE__ */ React.createElement(Chev, null)) : /* @__PURE__ */ React.createElement("span", { key: x.a }, x.a))), Series.names(b).map((s) => /* @__PURE__ */ React.createElement("button", { key: s.n, className: "serl", "aria-label": "See every book in " + s.n, onClick: () => open({ type: "series", b, s }, true) }, s.n, s.k ? " #" + s.k : "", /* @__PURE__ */ React.createElement(Chev, null))), /* @__PURE__ */ React.createElement("p", { className: "sm soft" }, meta(b, true)), b.cnt > 0 && /* @__PURE__ */ React.createElement("p", { className: "sm soft" }, "Readers' average ", b.avg.toFixed(2), " of 5, from ", big(b.cnt), " ratings"), b.src && /* @__PURE__ */ React.createElement("p", { className: "sm soft" }, b.src))), b.g.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "chips wrapc" }, b.g.map((g) => /* @__PURE__ */ React.createElement("span", { className: "tag", key: g }, g))), /* @__PURE__ */ React.createElement("div", { className: "col" }, /* @__PURE__ */ React.createElement(Seg, { label: "Shelf", opts: STATUS, value: b.status, onPick: set }), /* @__PURE__ */ React.createElement("div", { className: "row" }, /* @__PURE__ */ React.createElement("button", { className: "btn", "aria-pressed": !!b.owned, onClick: () => b.owned && !b.status && !rated(b.r) ? takeOff([b], "owned") : patch(b, { owned: !b.owned }) }, b.owned ? "I own it" : "Mark as owned"), /* @__PURE__ */ React.createElement("button", { className: "btn", "aria-pressed": !!b.fav, onClick: () => patch(b, { fav: !b.fav }) }, b.fav ? "Favorite" : "Mark as favorite"), mine && (b.status || rated(b.r) > 0 || !b.owned) && /* @__PURE__ */ React.createElement("button", { className: "btn bad", onClick: () => takeOff([b], b.status || "library") }, "Remove from ", b.status ? SNAME[b.status] : "library")), b.status === "reading" && /* @__PURE__ */ React.createElement("div", { className: "two" }, /* @__PURE__ */ React.createElement("label", { className: "f" }, "Page I'm on", /* @__PURE__ */ React.createElement("input", { type: "number", inputMode: "numeric", min: "0", value: b.page ?? "", onChange: (e) => {
+      const v = e.target.value === "" ? null : Math.max(0, +e.target.value);
+      const was = pg0.current ?? (b.started === today() ? 0 : null);
+      if (v && was !== null) logPages(store, b.id, was, v);
+      patch(b, { page: v });
+    } })), /* @__PURE__ */ React.createElement("label", { className: "f" }, "Total pages", /* @__PURE__ */ React.createElement("input", { type: "number", inputMode: "numeric", min: "0", value: b.p || "", onChange: (e) => patch(b, { p: +e.target.value || 0 }) }))), b.status === "reading" && b.p > 0 && b.page > 0 && /* @__PURE__ */ React.createElement("div", { className: "bar", style: { gridTemplateColumns: "minmax(0,1fr) 54px" } }, /* @__PURE__ */ React.createElement("u", null, /* @__PURE__ */ React.createElement("i", { style: { width: Math.min(100, b.page / b.p * 100) + "%" } })), /* @__PURE__ */ React.createElement("b", null, Math.min(100, Math.round(b.page / b.p * 100)), "%")), b.status === "reading" && /* @__PURE__ */ React.createElement(Timer, { b }), b.status === "read" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("label", { className: "f" }, "Finished on", /* @__PURE__ */ React.createElement("input", { type: "date", value: b.finished || "", onChange: (e) => patch(b, { finished: e.target.value }) })), /* @__PURE__ */ React.createElement("div", { className: "row" }, /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => {
+      patch(b, { past: [...b.past || [], { f: b.finished || "", s: score(b) || 0 }], status: "reading", started: today(), page: null, finished: "" });
+      say("Back on your Reading shelf. Your score stays until you change it");
+    } }, "Read it again"))), b.past && b.past.length > 0 && /* @__PURE__ */ React.createElement("p", { className: "sm soft" }, "Read ", many(b.past.length, "time"), " before", b.past.some((x) => x.f) ? ": " + b.past.filter((x) => x.f).map((x) => nice(x.f)).join(", ") : "", ".")), /* @__PURE__ */ React.createElement(Circle, { b, mine: lib[b.id] }), pred && /* @__PURE__ */ React.createElement("section", { className: "panel" }, /* @__PURE__ */ React.createElement("div", { className: "row sp" }, /* @__PURE__ */ React.createElement("h3", null, "Estimated for you"), /* @__PURE__ */ React.createElement("span", { className: "est" }, pred.total, /* @__PURE__ */ React.createElement("small", null, " / 50"))), /* @__PURE__ */ React.createElement("p", { className: "sm soft" }, "From how you scored the most similar books on your shelves."), /* @__PURE__ */ React.createElement("div", null, CATS.map((c) => /* @__PURE__ */ React.createElement(Bar, { key: c, name: RUBRIC.find((x) => x.id === c).name, v: pred.cats[c], hue: HUE[c] })))), about && about.text ? /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h3", null, "About this book"), /* @__PURE__ */ React.createElement("p", { style: { whiteSpace: "pre-line" } }, about.text), /* @__PURE__ */ React.createElement("p", { className: "sm soft" }, about.from)) : about ? /* @__PURE__ */ React.createElement("p", { className: "soft" }, "No description found for this book.") : can && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("button", { className: "btn", disabled: busy, onClick: doAbout }, busy ? "Looking it up" : "What is it about?"), err && /* @__PURE__ */ React.createElement("p", { className: "sm", role: "alert", style: { color: "var(--bad)", marginTop: 8 } }, err)), b.status === "read" || b.status === "dnf" || b.status === "reading" || rated(b.r) > 0 ? /* @__PURE__ */ React.createElement(Rate, { b }) : /* @__PURE__ */ React.createElement("button", { className: "btn pri", onClick: () => set("read") }, "I've read this. Rate it"), b.predAtRating && rated(b.r) >= 3 && /* @__PURE__ */ React.createElement("p", { className: "soft" }, "The app estimated ", b.predAtRating, " before you rated it. You gave it ", total(b.r), "."), mine && /* @__PURE__ */ React.createElement(Tags, { b }), mine && /* @__PURE__ */ React.createElement("label", { className: "f" }, "Notes", /* @__PURE__ */ React.createElement("textarea", { value: b.notes || "", placeholder: "Favorite scenes, who lent it to you, why it worked", onChange: (e) => patch(b, { notes: e.target.value }) })), !mine && /* @__PURE__ */ React.createElement("div", { className: "row" }, /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => feedback(b, 1) }, "More like this"), /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => open({ type: "no", b }) }, "Not for me")), like.length > 0 && /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h3", null, "Readers of this also rate highly"), /* @__PURE__ */ React.createElement("div", { className: "strip" }, like.map((x) => /* @__PURE__ */ React.createElement("button", { key: x.id, onClick: () => open({ type: "book", b: x }, true) }, /* @__PURE__ */ React.createElement(Cover, { b: x }), /* @__PURE__ */ React.createElement("span", null, x.t))))), /* @__PURE__ */ React.createElement("div", { className: "row sp sm" }, /* @__PURE__ */ React.createElement("a", { href: "https://openlibrary.org/search?q=" + encodeURIComponent(b.t + " " + b.a.split(",")[0]), target: "_blank", rel: "noopener" }, "Open Library"), b.gid && /* @__PURE__ */ React.createElement("a", { href: "https://www.goodreads.com/book/show/" + b.gid, target: "_blank", rel: "noopener" }, "Goodreads page")));
   }
   const serMemo = /* @__PURE__ */ new Map();
   function VolRow({ x, here, next, plain }) {
@@ -452,8 +461,11 @@
       return n;
     });
     const pk = (b) => edit ? { className: "pickable", "aria-pressed": edit.has(b.id), onClick: () => tog(b.id) } : { onClick: () => open({ type: "book", b }) };
-    const [shelf, setShelf] = useUI("shelf", "read"), [sort, setSort] = useUI("sort", "score"), [up, setUp] = useUI("up", false), [view, setView] = useUI("view", "covers"), [g, setG] = useState(""), [q, setQ] = useState(""), [lim, setLim] = useState(120);
+    const [shelf0, setShelf] = useUI("shelf", "read"), [sort, setSort] = useUI("sort", "score"), [up, setUp] = useUI("up", false), [view, setView] = useUI("view", "covers"), [g, setG] = useState(""), [q, setQ] = useState(""), [lim, setLim] = useState(120);
     const on = { read: (b) => b.status === "read", reading: (b) => b.status === "reading", want: (b) => b.status === "want", owned: (b) => b.owned, dnf: (b) => b.status === "dnf" };
+    const mineTags = tagsOf(books);
+    for (const x of mineTags) on["t:" + x] = (b) => (b.tags || []).includes(x);
+    const shelf = on[shelf0] ? shelf0 : "read";
     const base = books.filter(on[shelf]), cat = sort.startsWith("c:") ? sort.slice(2) : null;
     const gs = useMemo(() => [...new Set(base.flatMap((b) => b.g))].sort(), [books, shelf]);
     const val = (b) => cat ? b.r && b.r[cat] || 0 : sort === "score" ? score(b) : sort === "t" ? b.t.replace(/^(the|a|an) /i, "").toLowerCase() : sort === "a" ? b.a.split(",")[0].split(" ").pop().toLowerCase() : b[sort] || 0;
@@ -465,7 +477,7 @@
       const d = a < b ? -1 : a > b ? 1 : cat ? score(x) - score(y) : 0;
       return (txt ? 1 : -1) * (up ? -1 : 1) * d || x.t.localeCompare(y.t);
     });
-    const tabs = [["read", "Read"], ["reading", "Reading"], ["want", "To read"], ["owned", "Owned"], ["dnf", "Stopped"]];
+    const tabs = [["read", "Read"], ["reading", "Reading"], ["want", "To read"], ["owned", "Owned"], ["dnf", "Stopped"], ...mineTags.map((x) => ["t:" + x, x])];
     if (!books.length) return /* @__PURE__ */ React.createElement("div", { className: "wrap" }, /* @__PURE__ */ React.createElement(Top, { title: "Library" }), /* @__PURE__ */ React.createElement("p", null, "Your shelves are empty. Look up a book to rate it in full, or start with a few quick verdicts below."), /* @__PURE__ */ React.createElement("button", { className: "btn pri", onClick: () => go("find") }, "Look up a book"), /* @__PURE__ */ React.createElement(Starter, null));
     const pts = (b) => cat ? b.r && b.r[cat] ? /* @__PURE__ */ React.createElement(React.Fragment, null, b.r[cat], /* @__PURE__ */ React.createElement("small", null, " / 5")) : null : score(b) ? /* @__PURE__ */ React.createElement(React.Fragment, null, score(b), /* @__PURE__ */ React.createElement("small", null, " ", rated(b.r) ? "/ 50" : "quick")) : null;
     return /* @__PURE__ */ React.createElement("div", { className: "wrap" }, /* @__PURE__ */ React.createElement(Top, { title: "Library", right: base.length > 0 && /* @__PURE__ */ React.createElement("button", { className: "btn", "aria-pressed": !!edit, onClick: () => setEdit(edit ? null : /* @__PURE__ */ new Set()) }, edit ? "Done" : "Edit") }), /* @__PURE__ */ React.createElement("div", { className: "col" }, /* @__PURE__ */ React.createElement("div", { className: "chips", role: "group", "aria-label": "Shelf" }, tabs.map(([k, n]) => /* @__PURE__ */ React.createElement("button", { key: k, className: "btn", "aria-pressed": shelf === k, onClick: () => {
@@ -474,7 +486,7 @@
       setEdit(null);
     } }, n, " ", books.filter(on[k]).length))), base.length > 0 && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "two" }, /* @__PURE__ */ React.createElement("label", { className: "f" }, "Sort by", /* @__PURE__ */ React.createElement("select", { value: sort, onChange: (e) => setSort(e.target.value) }, SORTS.map(([k, n]) => /* @__PURE__ */ React.createElement("option", { key: k, value: k }, n)))), /* @__PURE__ */ React.createElement("label", { className: "f" }, "Genre", /* @__PURE__ */ React.createElement("select", { value: g, onChange: (e) => setG(e.target.value) }, /* @__PURE__ */ React.createElement("option", { value: "" }, "All genres"), gs.map((x) => /* @__PURE__ */ React.createElement("option", { key: x }, x))))), /* @__PURE__ */ React.createElement("div", { className: "row sp", style: { flexWrap: "nowrap" } }, /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => setUp(!up) }, sort === "t" || sort === "a" ? up ? "Z to A" : "A to Z" : sort === "finished" || sort === "added" || sort === "y" ? up ? "Oldest first" : "Newest first" : sort === "p" ? up ? "Shortest first" : "Longest first" : up ? "Lowest first" : "Highest first"), /* @__PURE__ */ React.createElement("div", { style: { width: 212 } }, /* @__PURE__ */ React.createElement(Seg, { label: "View", opts: [["covers", "Covers"], ["spines", "Spines"], ["list", "List"]], value: view, onPick: setView }))), base.length > 12 && /* @__PURE__ */ React.createElement("input", { id: "libq", type: "search", "aria-label": "Filter this shelf", placeholder: "Filter this shelf", value: q, onChange: (e) => setQ(e.target.value) }))), !base.length ? /* @__PURE__ */ React.createElement("p", { className: "soft" }, { read: "Nothing here yet. Finished books land on this shelf.", reading: "Nothing on the go. Set a book to Reading and track your page here.", want: "Save books here from Find or For you.", owned: "Mark a book as owned from its page and it appears here.", dnf: "Books you gave up on. They teach the suggestions too." }[shelf]) : view === "spines" && !edit ? /* @__PURE__ */ React.createElement("div", { className: "spines" }, list.slice(0, lim).map((b) => /* @__PURE__ */ React.createElement(Spine, { key: b.id, b, onClick: () => open({ type: "book", b }) }))) : view !== "list" ? /* @__PURE__ */ React.createElement("div", { className: "shelf" }, list.slice(0, lim).map((b) => /* @__PURE__ */ React.createElement("button", { key: b.id, ...pk(b), "aria-label": b.t + (score(b) ? ", " + score(b) + " of 50" : "") }, edit && /* @__PURE__ */ React.createElement("span", { className: "tick" }), /* @__PURE__ */ React.createElement(Cover, { b }), pts(b) ? /* @__PURE__ */ React.createElement("span", { className: "sc" }, pts(b)) : /* @__PURE__ */ React.createElement("span", { className: "sm soft" }, b.status === "reading" && b.p && b.page ? Math.min(100, Math.round(b.page / b.p * 100)) + "%" : b.status === "read" ? "Not rated" : "")))) : /* @__PURE__ */ React.createElement("div", { className: "list" }, list.slice(0, lim).map((b) => {
       const k = pk(b);
-      return /* @__PURE__ */ React.createElement("button", { key: b.id, ...k, className: "item " + (k.className || "") }, edit && /* @__PURE__ */ React.createElement("span", { className: "tick" }), /* @__PURE__ */ React.createElement(Cover, { b }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("h3", null, b.t), /* @__PURE__ */ React.createElement("p", { className: "sm soft" }, b.a.split(",")[0], sort === "finished" && b.finished ? " · " + nice(b.finished) : sort === "y" && b.y ? " · " + b.y : sort === "p" && b.p ? " · " + b.p + " pages" : "")), pts(b) ? /* @__PURE__ */ React.createElement("span", { className: "n" }, pts(b)) : /* @__PURE__ */ React.createElement("span", { className: "sm soft" }, shelf === "owned" ? SNAME[b.status] || "" : "Not rated"));
+      return /* @__PURE__ */ React.createElement("button", { key: b.id, ...k, className: "item " + (k.className || "") }, edit && /* @__PURE__ */ React.createElement("span", { className: "tick" }), /* @__PURE__ */ React.createElement(Cover, { b }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("h3", null, b.t), /* @__PURE__ */ React.createElement("p", { className: "sm soft" }, b.a.split(",")[0], sort === "finished" && b.finished ? " · " + nice(b.finished) : sort === "y" && b.y ? " · " + b.y : sort === "p" && b.p ? " · " + b.p + " pages" : "")), pts(b) ? /* @__PURE__ */ React.createElement("span", { className: "n" }, pts(b)) : /* @__PURE__ */ React.createElement("span", { className: "sm soft" }, shelf === "owned" || shelf[1] === ":" ? SNAME[b.status] || "" : "Not rated"));
     })), list.length > lim && /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => setLim(lim + 120) }, "Show more"), edit && /* @__PURE__ */ React.createElement("div", { className: "editbar" }, /* @__PURE__ */ React.createElement("p", { role: "status" }, edit.size ? many(edit.size, "book") + " picked" : "Tap the books you want to remove or move"), edit.size > 0 && (() => {
       const l = base.filter((b) => edit.has(b.id));
       return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("button", { className: "btn bad", onClick: () => {
@@ -526,7 +538,7 @@
       if (me === run.current) setBusy(false);
     };
     const have = new Set(res.map((b) => eng.key(b))), extra = (web || []).filter((b) => !have.has(eng.key(b)));
-    return /* @__PURE__ */ React.createElement("div", { className: "wrap" }, /* @__PURE__ */ React.createElement(Top, { title: "Find" }), /* @__PURE__ */ React.createElement("input", { id: "findq", type: "search", autoComplete: "off", autoCorrect: "off", enterKeyHint: "search", "aria-label": "Search by title, author or series", placeholder: "Title, author or series", value: q, onChange: (e) => setQ(e.target.value), onKeyDown: (e) => e.key === "Enter" && e.target.blur() }), dq.length > 1 ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "list" }, res.map((b) => /* @__PURE__ */ React.createElement(Row, { key: b.id, b }))), !res.length && /* @__PURE__ */ React.createElement("p", { className: "soft" }, full ? "Not in the built-in catalogue." : "Still loading the rest of the catalogue."), extra.length > 0 && /* @__PURE__ */ React.createElement("section", null, /* @__PURE__ */ React.createElement("h2", null, "From the web"), /* @__PURE__ */ React.createElement("div", { className: "list" }, extra.map((b) => /* @__PURE__ */ React.createElement(Row, { key: b.id, b })))), web && !extra.length && !busy && /* @__PURE__ */ React.createElement("p", { className: "soft" }, Lookup.live ? "Open Library has nothing more." : "Nothing else found on the web."), err && /* @__PURE__ */ React.createElement("p", { role: "alert", style: { color: "var(--bad)" } }, err), /* @__PURE__ */ React.createElement("section", { className: "panel" }, /* @__PURE__ */ React.createElement("h3", null, "Not the one you want?"), /* @__PURE__ */ React.createElement("p", { className: "soft sm" }, "The built-in catalogue has about 30,000 books, mostly from before 2020."), can && (!Lookup.live || err) && /* @__PURE__ */ React.createElement("button", { className: "btn pri", disabled: busy, onClick: () => look(q.trim()) }, busy ? "Searching the web" : "Look it up on the web"), Lookup.live && busy && /* @__PURE__ */ React.createElement("p", { className: "soft" }, "Asking Open Library"), /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => open({ type: "add", t: q }) }, "Add it by hand"))) : /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h2", null, "Browse by genre"), /* @__PURE__ */ React.createElement("div", { className: "chips wrapc" }, GENRES.filter((x) => x !== "Erotica" && x !== "Dark").slice(0, g ? 99 : 99).map((x) => /* @__PURE__ */ React.createElement("button", { key: x, className: "btn", "aria-pressed": g === x, onClick: () => setG(g === x ? "" : x) }, x))), g && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("h2", { id: "gres" }, "Well loved in ", g.toLowerCase()), /* @__PURE__ */ React.createElement("div", { className: "list" }, browse.map((b) => /* @__PURE__ */ React.createElement(Row, { key: b.id, b }))))));
+    return /* @__PURE__ */ React.createElement("div", { className: "wrap" }, /* @__PURE__ */ React.createElement(Top, { title: "Find", right: Lookup.live && navigator.mediaDevices ? /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => open({ type: "scan" }) }, "Scan barcode") : null }), /* @__PURE__ */ React.createElement("input", { id: "findq", type: "search", autoComplete: "off", autoCorrect: "off", enterKeyHint: "search", "aria-label": "Search by title, author or series", placeholder: "Title, author or series", value: q, onChange: (e) => setQ(e.target.value), onKeyDown: (e) => e.key === "Enter" && e.target.blur() }), dq.length > 1 ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "list" }, res.map((b) => /* @__PURE__ */ React.createElement(Row, { key: b.id, b }))), !res.length && /* @__PURE__ */ React.createElement("p", { className: "soft" }, full ? "Not in the built-in catalogue." : "Still loading the rest of the catalogue."), extra.length > 0 && /* @__PURE__ */ React.createElement("section", null, /* @__PURE__ */ React.createElement("h2", null, "From the web"), /* @__PURE__ */ React.createElement("div", { className: "list" }, extra.map((b) => /* @__PURE__ */ React.createElement(Row, { key: b.id, b })))), web && !extra.length && !busy && /* @__PURE__ */ React.createElement("p", { className: "soft" }, Lookup.live ? "Open Library has nothing more." : "Nothing else found on the web."), err && /* @__PURE__ */ React.createElement("p", { role: "alert", style: { color: "var(--bad)" } }, err), /* @__PURE__ */ React.createElement("section", { className: "panel" }, /* @__PURE__ */ React.createElement("h3", null, "Not the one you want?"), /* @__PURE__ */ React.createElement("p", { className: "soft sm" }, "The built-in catalogue has about 30,000 books, mostly from before 2020."), can && (!Lookup.live || err) && /* @__PURE__ */ React.createElement("button", { className: "btn pri", disabled: busy, onClick: () => look(q.trim()) }, busy ? "Searching the web" : "Look it up on the web"), Lookup.live && busy && /* @__PURE__ */ React.createElement("p", { className: "soft" }, "Asking Open Library"), /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => open({ type: "add", t: q }) }, "Add it by hand"))) : /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h2", null, "Browse by genre"), /* @__PURE__ */ React.createElement("div", { className: "chips wrapc" }, GENRES.filter((x) => x !== "Erotica" && x !== "Dark").slice(0, g ? 99 : 99).map((x) => /* @__PURE__ */ React.createElement("button", { key: x, className: "btn", "aria-pressed": g === x, onClick: () => setG(g === x ? "" : x) }, x))), g && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("h2", { id: "gres" }, "Well loved in ", g.toLowerCase()), /* @__PURE__ */ React.createElement("div", { className: "list" }, browse.map((b) => /* @__PURE__ */ React.createElement(Row, { key: b.id, b }))))));
   }
   function AddSheet({ t }) {
     const { open, eng } = use();
@@ -540,6 +552,230 @@
       open({ type: "book", b }, true);
     };
     return /* @__PURE__ */ React.createElement("form", { className: "col", onSubmit: add }, /* @__PURE__ */ React.createElement("label", { className: "f" }, "Title", /* @__PURE__ */ React.createElement("input", { required: true, value: f2.t, onChange: s("t") })), /* @__PURE__ */ React.createElement("label", { className: "f" }, "Author", /* @__PURE__ */ React.createElement("input", { required: true, value: f2.a, onChange: s("a") })), /* @__PURE__ */ React.createElement("div", { className: "two" }, /* @__PURE__ */ React.createElement("label", { className: "f" }, "Year", /* @__PURE__ */ React.createElement("input", { inputMode: "numeric", value: f2.y, onChange: s("y") })), /* @__PURE__ */ React.createElement("label", { className: "f" }, "Pages", /* @__PURE__ */ React.createElement("input", { inputMode: "numeric", value: f2.p, onChange: s("p") }))), /* @__PURE__ */ React.createElement("p", { className: "soft sm" }, "Genres help the suggestions learn from it."), /* @__PURE__ */ React.createElement("div", { className: "chips wrapc" }, GENRES.map((g) => /* @__PURE__ */ React.createElement("button", { type: "button", key: g, className: "btn", "aria-pressed": f2.g.includes(g), onClick: () => setF({ ...f2, g: f2.g.includes(g) ? f2.g.filter((x) => x !== g) : [...f2.g, g] }) }, g))), /* @__PURE__ */ React.createElement("button", { className: "btn pri" }, "Next: pick a shelf"));
+  }
+  const dkey = (n) => {
+    const d = /* @__PURE__ */ new Date();
+    d.setDate(d.getDate() - n);
+    return Fun.ymd(d);
+  };
+  const doneIn = (books, y) => books.reduce((s, b) => s + (b.status === "read" && (b.finished || "").startsWith(y) ? 1 : 0) + (b.past || []).filter((p) => (p.f || "").startsWith(y)).length, 0);
+  const pagesOf = (x) => x ? Object.values(x.pg || {}).reduce((s, v) => s + Math.max(0, v[1] - v[0]), 0) : 0;
+  const daysOf = (store) => (store.meta.log || {}).days || {};
+  const active = (x) => !!x && ((x.m || 0) >= 1 || pagesOf(x) > 0);
+  const streak = (D) => {
+    let n = 0, i = active(D[dkey(0)]) ? 0 : 1;
+    while (active(D[dkey(i)])) {
+      n++;
+      i++;
+    }
+    return n;
+  };
+  const bestRun = (D) => {
+    let b = 0, r = 0, p = 0;
+    for (const k of Object.keys(D).filter((k2) => active(D[k2])).sort()) {
+      const [y, m, d] = k.split("-").map(Number), t = Date.UTC(y, m - 1, d) / 864e5;
+      r = t === p + 1 ? r + 1 : 1;
+      p = t;
+      b = Math.max(b, r);
+    }
+    return b;
+  };
+  const monthPages = (store, books, mo) => {
+    const a = Object.entries(daysOf(store)).filter(([k]) => k.startsWith(mo)).reduce((s, [, v]) => s + pagesOf(v), 0), b = books.filter((b2) => b2.status === "read" && (b2.finished || "").startsWith(mo)).reduce((s, b2) => s + (b2.p || 0), 0);
+    return Math.max(a, b);
+  };
+  function logDay(store, f2) {
+    const L = store.meta.log || {}, D = { ...L.days || {} }, k = dkey(0);
+    D[k] = f2({ m: 0, ...D[k] || {}, pg: { ...(D[k] || {}).pg || {} } });
+    const ks = Object.keys(D).sort();
+    while (ks.length > 800) delete D[ks.shift()];
+    store.put("meta", "log", { days: D });
+  }
+  const logPages = (store, id, from, to) => logDay(store, (d) => {
+    const o = d.pg[id];
+    d.pg[id] = [o ? Math.min(o[0], from) : from, to];
+    return d;
+  });
+  const clock = (s) => {
+    const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+    return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+  };
+  const speed = (D) => {
+    let m = 0, p = 0;
+    for (const k in D) {
+      const x = D[k];
+      if (x.m >= 3 && x.tp > 0) {
+        m += x.m;
+        p += x.tp;
+      }
+    }
+    return m > 20 && p > 10 ? p / m : 0;
+  };
+  function Timer({ b }) {
+    const { store, patch, say } = use();
+    const [t, setT] = useState(() => ls("timer", null)), [, tick] = useState(0), [end, setEnd] = useState(null);
+    const mine = t && t.id === b.id;
+    useEffect(() => {
+      if (!mine || end) return;
+      const i = setInterval(() => tick((x) => x + 1), 1e3);
+      return () => clearInterval(i);
+    }, [mine, end]);
+    const start = () => {
+      const x = { id: b.id, at: Date.now(), from: b.page || 0 };
+      keepUI("timer", x);
+      setT(x);
+      if (!b.started) patch(b, { started: today() });
+    }, clear = () => {
+      keepUI("timer", null);
+      setT(null);
+      setEnd(null);
+    };
+    const rate = speed(daysOf(store)), left = rate && b.p > 0 ? Math.max(0, b.p - (b.page || 0)) / rate : 0, sec = mine ? (Date.now() - t.at) / 1e3 : 0;
+    if (end) return /* @__PURE__ */ React.createElement("div", { className: "panel" }, /* @__PURE__ */ React.createElement("h3", null, end.m, " ", end.m === 1 ? "minute" : "minutes", " of reading"), /* @__PURE__ */ React.createElement("label", { className: "f" }, "What page are you on now?", /* @__PURE__ */ React.createElement("input", { id: "tpage", type: "number", inputMode: "numeric", value: end.page, onChange: (e) => setEnd({ ...end, page: e.target.value }) })), /* @__PURE__ */ React.createElement("div", { className: "row" }, /* @__PURE__ */ React.createElement("button", { className: "btn pri", onClick: () => {
+      const to = Math.max(0, +end.page || 0), got = Math.max(0, to - t.from);
+      logDay(store, (d) => {
+        d.m = (d.m || 0) + end.m;
+        if (got) {
+          const o = d.pg[b.id];
+          d.pg[b.id] = [o ? Math.min(o[0], t.from) : t.from, to];
+          d.tp = (d.tp || 0) + got;
+        }
+        return d;
+      });
+      if (to) patch(b, { page: to });
+      clear();
+      say(got ? many(got, "page") + " in " + many(end.m, "minute") : many(end.m, "minute") + " logged");
+    } }, "Save session"), /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: clear }, "Throw away")));
+    return /* @__PURE__ */ React.createElement("div", { className: "timer" + (mine ? " on" : "") }, /* @__PURE__ */ React.createElement("div", null, mine ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("b", null, clock(sec)), /* @__PURE__ */ React.createElement("span", null, "Reading since page ", t.from)) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("h3", null, "Reading now?"), /* @__PURE__ */ React.createElement("span", null, left ? "About " + (left >= 60 ? Math.floor(left / 60) + " h " : "") + Math.round(left % 60) + " min left at your pace" : "Time a session to build your streak"))), mine ? /* @__PURE__ */ React.createElement("button", { className: "btn dark", onClick: () => setEnd({ m: Math.max(1, Math.min(600, Math.round(sec / 60))), page: b.page || "" }) }, "Stop") : /* @__PURE__ */ React.createElement("button", { className: "btn pri", onClick: start }, t ? "Switch timer here" : "Start timer"));
+  }
+  function Goal({ small }) {
+    const { books, store } = use();
+    const y = today().slice(0, 4), G = store.meta.goal || {}, n = G["y" + y] || 0, done = doneIn(books, y), last = doneIn(books, String(y - 1)), [ed, setEd] = useState(null);
+    const now = /* @__PURE__ */ new Date(), day = (Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(now.getFullYear(), 0, 1)) / 864e5 + 1, exp = n * day / 365, diff = Math.floor(done - exp);
+    const put = (v) => {
+      store.put("meta", "goal", { ...G, ["y" + y]: v });
+      setEd(null);
+    };
+    if (ed !== null || !n) return small && !n && ed === null ? null : /* @__PURE__ */ React.createElement("section", { className: "goal" }, /* @__PURE__ */ React.createElement("h2", null, n ? "Change your goal" : "How many books in " + y + "?"), /* @__PURE__ */ React.createElement("div", { className: "step big" }, /* @__PURE__ */ React.createElement("button", { "aria-label": "Fewer", onClick: () => setEd(Math.max(1, (ed ?? Math.max(12, done)) - 1)) }, "−"), /* @__PURE__ */ React.createElement("b", null, ed ?? Math.max(12, done)), /* @__PURE__ */ React.createElement("button", { "aria-label": "More", onClick: () => setEd((ed ?? Math.max(12, done)) + 1) }, "+")), /* @__PURE__ */ React.createElement("p", null, done ? "You have finished " + done + " so far" : "Nothing finished yet this year", last ? ", and " + last + " last year" : "", "."), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("button", { className: "btn dark", onClick: () => put(ed ?? Math.max(12, done)) }, "Set goal")));
+    const p = Math.min(1, done / n);
+    return /* @__PURE__ */ React.createElement("section", { className: "goal row2" }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 100 100", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("circle", { cx: "50", cy: "50", r: "41", fill: "none", stroke: "#12251c2e", strokeWidth: "13" }), /* @__PURE__ */ React.createElement("circle", { cx: "50", cy: "50", r: "41", fill: "none", stroke: "#12251c", strokeWidth: "13", strokeLinecap: "round", strokeDasharray: p * 257.6 + " 400", transform: "rotate(-90 50 50)" })), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("h2", null, done, " of ", n), /* @__PURE__ */ React.createElement("p", null, done >= n ? "Goal met. Everything from here is a bonus." : diff >= 1 ? many(diff, "book") + " ahead of schedule" : diff <= -1 ? many(-diff, "book") + " behind, " + many(n - done, "book") + " to go" : "Right on schedule"), !small && /* @__PURE__ */ React.createElement("button", { className: "link", onClick: () => setEd(n) }, "Change goal")));
+  }
+  function Streak({ small }) {
+    const { store } = use();
+    const D = daysOf(store), n = streak(D), any = Object.keys(D).length;
+    if (small && !n) return null;
+    const wk = Array.from({ length: small ? 7 : 35 }, (_, i) => dkey((small ? 6 : 34) - i)), top = Math.max(20, ...wk.map((k) => pagesOf(D[k]) || (D[k] || {}).m || 0));
+    return /* @__PURE__ */ React.createElement("section", { className: "streak" + (small ? " sm2" : "") }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("h2", null, n ? many(n, "day") + " in a row" : "Start a streak"), /* @__PURE__ */ React.createElement("p", { className: "sm soft" }, n ? (active(D[dkey(0)]) ? "Today is in. " : "Read today to keep it going. ") + (small ? "" : "Your best is " + many(bestRun(D), "day") + ".") : any ? "Your best is " + many(bestRun(D), "day") + ". Read today to start again." : "Set your page or run the timer on a book you are reading.")), /* @__PURE__ */ React.createElement("div", { className: "heat", "aria-hidden": "true" }, wk.map((k) => {
+      const v = pagesOf(D[k]) || (D[k] || {}).m || 0;
+      return /* @__PURE__ */ React.createElement("i", { key: k, style: v ? { background: "#ffc233", opacity: 0.35 + 0.65 * Math.min(1, v / top) } : null });
+    })));
+  }
+  const tagsOf = (books) => [...new Set(books.flatMap((b) => b.tags || []))].sort((a, b) => a.localeCompare(b));
+  function Tags({ b }) {
+    const { books, patch } = use();
+    const all = tagsOf(books), on = b.tags || [], [t, setT] = useState(null);
+    const tog = (x) => patch(b, { tags: on.includes(x) ? on.filter((y) => y !== x) : [...on, x].slice(0, 20) });
+    const add = (e) => {
+      e.preventDefault();
+      const x = t.trim().replace(/\s+/g, " ").slice(0, 30);
+      if (x && !on.some((y) => y.toLowerCase() === x.toLowerCase())) tog(all.find((y) => y.toLowerCase() === x.toLowerCase()) || x);
+      setT(null);
+    };
+    return /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h3", null, "Your shelves"), /* @__PURE__ */ React.createElement("div", { className: "chips wrapc" }, all.map((x) => /* @__PURE__ */ React.createElement("button", { key: x, className: "btn", "aria-pressed": on.includes(x), onClick: () => tog(x) }, x)), t === null && /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => setT("") }, "New shelf")), t !== null && /* @__PURE__ */ React.createElement("form", { className: "row", style: { flexWrap: "nowrap" }, onSubmit: add }, /* @__PURE__ */ React.createElement("input", { id: "newtag", autoFocus: true, "aria-label": "Shelf name", placeholder: "Beach reads", value: t, onChange: (e) => setT(e.target.value) }), /* @__PURE__ */ React.createElement("button", { className: "btn pri" }, "Add")));
+  }
+  let zx;
+  const loadZX = () => zx || (zx = new Promise((r, j) => {
+    const s = document.createElement("script");
+    s.src = "vendor/zxing.js";
+    s.onload = () => r(window.ZXing);
+    s.onerror = () => {
+      zx = null;
+      j(new Error("The scanner did not load. Check your connection."));
+    };
+    document.head.appendChild(s);
+  }));
+  function ScanSheet() {
+    const { eng, open } = use();
+    const v = useRef(), [msg, setMsg] = useState("Starting the camera"), [busy, setBusy] = useState(false), [isbn, setIsbn] = useState(""), live = useRef(true), rd = useRef(null);
+    const look = async (code) => {
+      setBusy(true);
+      setMsg("Found " + code + ". Looking it up");
+      try {
+        const b = await Lookup.isbn(code, eng);
+        if (!live.current) return;
+        if (b) {
+          open({ type: "book", b }, true);
+          return;
+        }
+        setMsg("No book on Open Library has the number " + code + ". Try Find by title.");
+      } catch (e) {
+        setMsg("Could not look that up. Check your connection.");
+      }
+      setBusy(false);
+    };
+    const start = async () => {
+      try {
+        const Z = await loadZX();
+        const st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } } });
+        if (!live.current) {
+          st.getTracks().forEach((t2) => t2.stop());
+          return;
+        }
+        const el = v.current;
+        el.srcObject = st;
+        await el.play().catch(() => {
+        });
+        const h = /* @__PURE__ */ new Map([[Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.EAN_13]], [Z.DecodeHintType.TRY_HARDER, true]]), r = new Z.MultiFormatReader();
+        r.setHints(h);
+        const cv = document.createElement("canvas"), x = cv.getContext("2d", { willReadFrequently: true });
+        let t;
+        rd.current = { reset() {
+          clearTimeout(t);
+          st.getTracks().forEach((t2) => t2.stop());
+        } };
+        setMsg("Point it at the barcode on the back cover");
+        const step = () => {
+          if (!live.current) return;
+          const W = el.videoWidth, H = el.videoHeight;
+          if (W) {
+            const w = Math.round(W * 0.9), hh = Math.round(H * 0.5), k = Math.min(1, 1e3 / w);
+            cv.width = Math.round(w * k);
+            cv.height = Math.round(hh * k);
+            x.drawImage(el, (W - w) / 2, (H - hh) / 2, w, hh, 0, 0, cv.width, cv.height);
+            const d = x.getImageData(0, 0, cv.width, cv.height).data, g = new Uint8ClampedArray(d.length / 4);
+            for (let i = 0; i < g.length; i++) g[i] = d[i * 4] * 77 + d[i * 4 + 1] * 150 + d[i * 4 + 2] * 29 >> 8;
+            try {
+              const c = r.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.RGBLuminanceSource(g, cv.width, cv.height)))).getText();
+              if (/^97[89]\d{10}$/.test(c)) {
+                rd.current.reset();
+                look(c);
+                return;
+              }
+              setMsg("That barcode is not a book number. Look for the one starting 978.");
+            } catch (e) {
+            }
+          }
+          t = setTimeout(step, 180);
+        };
+        step();
+      } catch (e) {
+        setMsg(e.name === "NotAllowedError" ? "The camera is blocked for this app. Type the number under the barcode instead." : e.message && /scanner/.test(e.message) ? e.message : "No camera here. Type the number under the barcode instead.");
+      }
+    };
+    useEffect(() => {
+      live.current = true;
+      start();
+      return () => {
+        live.current = false;
+        rd.current && rd.current.reset();
+      };
+    }, []);
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "cam" }, /* @__PURE__ */ React.createElement("video", { ref: v, muted: true, playsInline: true }), /* @__PURE__ */ React.createElement("i", null)), /* @__PURE__ */ React.createElement("p", { role: "status", style: { textAlign: "center", fontWeight: 600 } }, msg), /* @__PURE__ */ React.createElement("form", { className: "row", style: { flexWrap: "nowrap" }, onSubmit: (e) => {
+      e.preventDefault();
+      const c = isbn.replace(/[^\dXx]/g, "");
+      if (c.length === 13 || c.length === 10) look(c);
+      else setMsg("A book number has 10 or 13 digits.");
+    } }, /* @__PURE__ */ React.createElement("input", { id: "isbn", inputMode: "numeric", "aria-label": "Book number", placeholder: "978...", value: isbn, onChange: (e) => setIsbn(e.target.value) }), /* @__PURE__ */ React.createElement("button", { className: "btn pri", disabled: busy }, "Look up")));
   }
   const part = () => {
     const h = (/* @__PURE__ */ new Date()).getHours();
@@ -647,15 +883,16 @@
     })));
   }
   function Hub() {
-    const { books, eng, lib, open, store, setStory, setPlay, P } = use();
+    const { books, eng, lib, open, go, store, setStory, setPlay, P } = use();
     const un = useMemo(() => books.filter((b) => b.status === "read" && rated(b.r) < 3).sort((x, y) => (y.finished || "").localeCompare(x.finished || "") || (y.added || 0) - (x.added || 0))[0], [books]);
     const [d, make] = useDaily(), day = today();
     const now = books.filter((b) => b.status === "reading"), kept = (store.meta.mixes || {}).list || [], ps = useMemo(() => Fun.periods(books, day), [books, day]), fs = useMemo(() => Fun.shuffle(Fun.facts(books), day), [books, day]);
     const yr = ps.find((p) => p.year), pr = yr || ps[0];
-    return /* @__PURE__ */ React.createElement(React.Fragment, null, d ? /* @__PURE__ */ React.createElement(Pick, { ids: d.pick }) : /* @__PURE__ */ React.createElement("section", { className: "pick wait" }, /* @__PURE__ */ React.createElement("p", { className: "soft" }, "Stacking today's picks")), now.length > 0 && /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h2", null, "Keep reading"), now.slice(0, 3).map((b) => {
+    const C = useCloud(), gifts = C.home ? C.home.inbox.filter((r) => r.st === "new") : [], tm = ls("timer", null), tb = tm && lib[tm.id];
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, gifts.length > 0 && /* @__PURE__ */ React.createElement("button", { className: "recap gifts", onClick: () => go("friends") }, /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("b", null, gifts.length === 1 ? nm(gifts[0].from) + " sent you a book" : gifts.length + " books from friends"), /* @__PURE__ */ React.createElement("i", null, gifts.length === 1 ? gifts[0].b.t : "Tap to unwrap")), /* @__PURE__ */ React.createElement(Cover, { b: { ...gifts[0].b, g: gifts[0].b.g || [] } })), tb && /* @__PURE__ */ React.createElement("button", { className: "nowr", onClick: () => open({ type: "book", b: tb }) }, /* @__PURE__ */ React.createElement(Cover, { b: tb }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("h3", null, "Timer running"), /* @__PURE__ */ React.createElement("p", { className: "sm soft" }, tb.t, ". Tap to stop it"))), d ? /* @__PURE__ */ React.createElement(Pick, { ids: d.pick }) : /* @__PURE__ */ React.createElement("section", { className: "pick wait" }, /* @__PURE__ */ React.createElement("p", { className: "soft" }, "Stacking today's picks")), now.length > 0 && /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h2", null, "Keep reading"), now.slice(0, 3).map((b) => {
       const k = b.p && b.page ? Math.min(100, Math.round(b.page / b.p * 100)) : 0;
       return /* @__PURE__ */ React.createElement("button", { key: b.id, className: "nowr", onClick: () => open({ type: "book", b }) }, /* @__PURE__ */ React.createElement(Cover, { b }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("h3", null, b.t), /* @__PURE__ */ React.createElement("div", { className: "bar", style: { gridTemplateColumns: "minmax(0,1fr) auto" } }, /* @__PURE__ */ React.createElement("u", null, /* @__PURE__ */ React.createElement("i", { style: { width: k + "%" } })), /* @__PURE__ */ React.createElement("span", { className: "sm soft" }, b.p && b.page ? Math.max(0, b.p - b.page) + " pages left" : "Set your page"))));
-    })), d && /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement(Head, { t: "Made for you today", s: "New ones every morning", right: /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => make(String(Date.now())) }, "Reshuffle") }), /* @__PURE__ */ React.createElement(Strip, { cls: "tiles" }, d.mixes.map((m) => /* @__PURE__ */ React.createElement(Tile, { key: m.id, ...m, onClick: () => open({ type: "mix", m }) })))), pr && /* @__PURE__ */ React.createElement("button", { className: "recap", onClick: () => setStory(pr) }, /* @__PURE__ */ React.createElement(Art, { kind: "pillars", ink: Fun.INKS.fire }), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("b", null, pr.title), /* @__PURE__ */ React.createElement("i", null, many(pr.books.length, "book"), ", told in a minute. Tap to play")), /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 40 40", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("circle", { cx: "20", cy: "20", r: "20", fill: "#fff3dc" }), /* @__PURE__ */ React.createElement("path", { d: "M15.500 11.500v17l14-8.500z", fill: "#12251c" }))), /* @__PURE__ */ React.createElement("section", { className: "duo" }, /* @__PURE__ */ React.createElement(Tile, { ink: Fun.INKS.lilac, motif: "grid", name: "Make a mix", sub: "Choose a mood, a length, an era", onClick: () => d && open({ type: "make" }) }), /* @__PURE__ */ React.createElement(Tile, { ink: Fun.INKS.pool, motif: "twins", name: "Face-off", sub: "Eight books enter, one gets read", onClick: () => d && open({ type: "face" }) })), un && /* @__PURE__ */ React.createElement("section", { className: "nowr", style: { gridTemplateColumns: "64px minmax(0,1fr)" } }, /* @__PURE__ */ React.createElement("button", { onClick: () => open({ type: "book", b: un }), "aria-label": "Open " + un.t }, /* @__PURE__ */ React.createElement(Cover, { b: un })), /* @__PURE__ */ React.createElement("div", { className: "col", style: { gap: 8 } }, /* @__PURE__ */ React.createElement("h3", null, "How was ", Quiz.short(un), "?"), /* @__PURE__ */ React.createElement("p", { className: "sm soft" }, "Ten questions picked for this book turn into a full score."), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("button", { className: "btn pri", onClick: () => setPlay({ b: un, mode: "quiz", n: 10 }) }, "Take the quiz")))), d && d.blind.length > 0 && /* @__PURE__ */ React.createElement(Blind, { ids: d.blind }), fs.length > 0 && /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h2", null, "Something about you"), /* @__PURE__ */ React.createElement(Fact, { f: fs[0], i: Fun.hash(day), cls: "one" })), kept.length > 0 && /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h2", null, "Your kept mixes"), /* @__PURE__ */ React.createElement(Strip, { cls: "tiles" }, kept.map((m, i) => /* @__PURE__ */ React.createElement(Tile, { key: m.id + i, ...m, onClick: () => open({ type: "mix", m }) })))));
+    })), d && /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement(Head, { t: "Made for you today", s: "New ones every morning", right: /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => make(String(Date.now())) }, "Reshuffle") }), /* @__PURE__ */ React.createElement(Strip, { cls: "tiles" }, d.mixes.map((m) => /* @__PURE__ */ React.createElement(Tile, { key: m.id, ...m, onClick: () => open({ type: "mix", m }) })))), /* @__PURE__ */ React.createElement("div", { className: "pairs" }, /* @__PURE__ */ React.createElement(Goal, { small: true }), /* @__PURE__ */ React.createElement(Streak, { small: true })), pr && /* @__PURE__ */ React.createElement("button", { className: "recap", onClick: () => setStory(pr) }, /* @__PURE__ */ React.createElement(Art, { kind: "pillars", ink: Fun.INKS.fire }), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("b", null, pr.title), /* @__PURE__ */ React.createElement("i", null, many(pr.books.length, "book"), ", told in a minute. Tap to play")), /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 40 40", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("circle", { cx: "20", cy: "20", r: "20", fill: "#fff3dc" }), /* @__PURE__ */ React.createElement("path", { d: "M15.500 11.500v17l14-8.500z", fill: "#12251c" }))), /* @__PURE__ */ React.createElement("section", { className: "duo" }, /* @__PURE__ */ React.createElement(Tile, { ink: Fun.INKS.lilac, motif: "grid", name: "Make a mix", sub: "Choose a mood, a length, an era", onClick: () => d && open({ type: "make" }) }), /* @__PURE__ */ React.createElement(Tile, { ink: Fun.INKS.pool, motif: "twins", name: "Face-off", sub: "Eight books enter, one gets read", onClick: () => d && open({ type: "face" }) })), un && /* @__PURE__ */ React.createElement("section", { className: "nowr", style: { gridTemplateColumns: "64px minmax(0,1fr)" } }, /* @__PURE__ */ React.createElement("button", { onClick: () => open({ type: "book", b: un }), "aria-label": "Open " + un.t }, /* @__PURE__ */ React.createElement(Cover, { b: un })), /* @__PURE__ */ React.createElement("div", { className: "col", style: { gap: 8 } }, /* @__PURE__ */ React.createElement("h3", null, "How was ", Quiz.short(un), "?"), /* @__PURE__ */ React.createElement("p", { className: "sm soft" }, "Ten questions picked for this book turn into a full score."), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("button", { className: "btn pri", onClick: () => setPlay({ b: un, mode: "quiz", n: 10 }) }, "Take the quiz")))), d && d.blind.length > 0 && /* @__PURE__ */ React.createElement(Blind, { ids: d.blind }), fs.length > 0 && /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h2", null, "Something about you"), /* @__PURE__ */ React.createElement(Fact, { f: fs[0], i: Fun.hash(day), cls: "one" })), kept.length > 0 && /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h2", null, "Your kept mixes"), /* @__PURE__ */ React.createElement(Strip, { cls: "tiles" }, kept.map((m, i) => /* @__PURE__ */ React.createElement(Tile, { key: m.id + i, ...m, onClick: () => open({ type: "mix", m }) })))));
   }
   function Why({ r }) {
     const b = r.because;
@@ -729,6 +966,327 @@
     return /* @__PURE__ */ React.createElement("div", { className: "wrap" }, hi, /* @__PURE__ */ React.createElement(Hub, null), /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h2", null, "All your suggestions"), /* @__PURE__ */ React.createElement("p", { className: "soft" }, nR < 3 ? "Early days: learning from " + many(nE, "signal") + ". Score " + many(3 - nR, "more book") + " in full to see estimates out of 50." : "Learning from " + many(nR, "full rating") + (no ? " and " + many(no, "pass").replace("passs", "passes") : "") + ". Every choice changes this list."), /* @__PURE__ */ React.createElement("div", { className: "two" }, /* @__PURE__ */ React.createElement("label", { className: "f" }, "Genre", /* @__PURE__ */ React.createElement("select", { value: g, onChange: (e) => setG(e.target.value) }, /* @__PURE__ */ React.createElement("option", { value: "" }, "Any genre"), GENRES.filter((x) => prefs.genres[x] !== "never").map((x) => /* @__PURE__ */ React.createElement("option", { key: x }, x)))), /* @__PURE__ */ React.createElement("label", { className: "f" }, "Length", /* @__PURE__ */ React.createElement("select", { value: mp, onChange: (e) => setMp(+e.target.value) }, /* @__PURE__ */ React.createElement("option", { value: "0" }, "Any length"), /* @__PURE__ */ React.createElement("option", { value: "250" }, "Under 250 pages"), /* @__PURE__ */ React.createElement("option", { value: "400" }, "Under 400 pages"), /* @__PURE__ */ React.createElement("option", { value: "600" }, "Under 600 pages"))))), R.next.length > 0 && !g && !mp && /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h2", null, "Next in your series"), /* @__PURE__ */ React.createElement("div", { className: "strip" }, R.next.map((x) => /* @__PURE__ */ React.createElement("button", { key: x.b.id, onClick: () => open({ type: "book", b: x.b }) }, /* @__PURE__ */ React.createElement(Cover, { b: x.b }), /* @__PURE__ */ React.createElement("span", null, x.b.t))))), /* @__PURE__ */ React.createElement("section", { style: { marginTop: -12 } }, list.length ? list.map((r) => /* @__PURE__ */ React.createElement(Rec, { key: r.b.id, r, onAct: act })) : /* @__PURE__ */ React.createElement("p", { className: "soft" }, "Nothing fits those filters. Try another genre or length.")), n < 60 && R.list.length > n && /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => setN(n + 14) }, "Show more"), can && /* @__PURE__ */ React.createElement("section", { className: "panel" }, /* @__PURE__ */ React.createElement("h2", null, "Newer books"), /* @__PURE__ */ React.createElement("p", { className: "soft sm" }, Lookup.live ? "Recent releases from Open Library in the genres you like." : "The built-in catalogue thins out after 2019. Claude can search the web for recent releases that fit your ratings."), /* @__PURE__ */ React.createElement("button", { className: "btn pri", disabled: busy, onClick: more }, busy ? "Searching, this can take a minute" : fr.length ? "Find different ones" : "Find newer books for me"), err && /* @__PURE__ */ React.createElement("p", { role: "alert", style: { color: "var(--bad)" } }, err), fr.map((r) => /* @__PURE__ */ React.createElement(Rec, { key: r.b.id, r, onAct: () => {
     } }))));
   }
+  const useCloud = () => {
+    const [, f2] = useState(0);
+    useEffect(() => Cloud.on(() => f2((x) => x + 1)), []);
+    return Cloud;
+  };
+  const INKL = Object.values(Fun.INKS), CHEER = ["", "Loved it too", "Adding this", "Brave choice", "No way", "Told you so", "Finally"];
+  const Av = ({ f: f2, s = 46 }) => {
+    const k = INKL[(f2.ink || 0) % 11];
+    return /* @__PURE__ */ React.createElement("span", { className: "av", "aria-hidden": "true", style: { background: k[0], color: k[4], width: s, height: s, fontSize: s * 0.46 } }, [...f2.name || "?"][0].toUpperCase());
+  };
+  const ago = (t) => {
+    const m = (Date.now() - t) / 6e4;
+    return m < 2 ? "just now" : m < 60 ? Math.round(m) + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : m < 2880 ? "yesterday" : m < 20160 ? Math.round(m / 1440) + " days ago" : new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  };
+  const codeOf = (c) => c ? c.slice(0, 4) + "-" + c.slice(4) : "";
+  const person = (uid) => {
+    const h = Cloud.home;
+    return h && (h.me.uid === uid ? h.me : h.friends.find((f2) => f2.uid === uid) || h.others[uid]) || { uid, name: "Someone", ink: 0 };
+  };
+  const isMe = (uid) => Cloud.me && Cloud.me.uid === uid, nm = (uid) => isMe(uid) ? "You" : person(uid).name;
+  const news = () => {
+    const h = Cloud.home;
+    if (!h) return 0;
+    const t = ls("fseen", 0);
+    return h.inbox.filter((r) => r.st === "new").length + Object.keys(h.fresh).length + h.sent.filter((r) => r.sc && (r.up || 0) > t).length + h.buddies.reduce((s, d) => s + d.talk.filter((c) => !isMe(c.by) && c.at > t).length, 0);
+  };
+  function Go({ run, children, cls, busy = "One moment", ...p }) {
+    const { say } = use();
+    const [w, setW] = useState(false), on = useRef(true);
+    useEffect(() => () => {
+      on.current = false;
+    }, []);
+    return /* @__PURE__ */ React.createElement("button", { ...p, className: "btn " + (cls || ""), disabled: w || p.disabled, onClick: async () => {
+      setW(true);
+      try {
+        await run();
+      } catch (e) {
+        say(e.message);
+      }
+      if (on.current) setW(false);
+    } }, w ? busy : children);
+  }
+  const inviteText = (c) => "Join me on Norma Narrandi, our book app.\n\n1. Open " + location.origin + "/#join-" + c + " in Safari\n2. Tap Share, then Add to Home Screen\n3. Open it from the new icon, go to Friends and enter my code: " + codeOf(c);
+  function InviteSheet() {
+    const C = useCloud(), { say } = use();
+    const c = C.me.code, [code, setCode] = useState("");
+    const send = async () => {
+      if (navigator.share) {
+        try {
+          await navigator.share({ text: inviteText(c) });
+          return;
+        } catch (e) {
+          if (e.name === "AbortError") return;
+        }
+      }
+      try {
+        await navigator.clipboard.writeText(inviteText(c));
+        say("Invite copied. Paste it into a message");
+      } catch (e) {
+        say("Your code is " + codeOf(c));
+      }
+    };
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("section", { className: "bigcode" }, /* @__PURE__ */ React.createElement("p", null, "Your friend code"), /* @__PURE__ */ React.createElement("b", null, codeOf(c)), /* @__PURE__ */ React.createElement("button", { className: "btn dark", onClick: send }, "Send an invite")), /* @__PURE__ */ React.createElement("p", { className: "soft" }, "Anyone with this code can join and becomes your friend. If it gets around, make a new one."), /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h2", null, "Have a friend's code?"), /* @__PURE__ */ React.createElement("label", { className: "f" }, "Their code", /* @__PURE__ */ React.createElement("input", { id: "addcode", value: code, autoCapitalize: "characters", autoComplete: "off", autoCorrect: "off", placeholder: "ABCD-EFGH", onChange: (e) => setCode(e.target.value) })), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(Go, { cls: "pri", disabled: code.replace(/\W/g, "").length < 8, run: async () => {
+      const r = await Cloud.act("add", { code });
+      setCode("");
+      say("You and " + r.name + " are friends");
+    } }, "Add friend"))));
+  }
+  function Join() {
+    const { say, books } = use(), C = useCloud(), was = C.was();
+    const [f2, setF] = useState({ name: "", code: ls("invite", "") || "", ink: Math.random() * 11 | 0 }), [key, setKey] = useState(was && was.key || ""), [mode, setMode] = useState(was ? "in" : "new"), [err, setErr] = useState("");
+    const web = /iPhone|iPad/.test(navigator.userAgent) && !matchMedia("(display-mode:standalone)").matches && !navigator.standalone;
+    const run = (fn) => async () => {
+      setErr("");
+      try {
+        await fn();
+      } catch (e) {
+        setErr(e.message);
+      }
+    };
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("section", { className: "pick hello", style: { background: Fun.INKS.rose[0], color: Fun.INKS.rose[4] } }, /* @__PURE__ */ React.createElement(Art, { kind: "twins", ink: Fun.INKS.rose }), /* @__PURE__ */ React.createElement("div", { className: "ptxt" }, /* @__PURE__ */ React.createElement("h2", null, "Reading is better with friends"), /* @__PURE__ */ React.createElement("p", null, "Send each other books, see how your taste lines up, read together, and guess each other's scores."))), web && /* @__PURE__ */ React.createElement("p", { className: "panel" }, /* @__PURE__ */ React.createElement("b", null, "Do this from the Home Screen app."), " Safari and the Home Screen icon keep separate libraries. Tap Share, then Add to Home Screen, open it from the new icon and come back to Friends."), /* @__PURE__ */ React.createElement(Seg, { label: "Account", opts: [["new", "New here"], ["in", "I have an account"]], value: mode, onPick: (m) => {
+      setMode(m);
+      setErr("");
+    } }), mode === "new" ? /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("label", { className: "f" }, "Your name", /* @__PURE__ */ React.createElement("input", { id: "jname", maxLength: 24, autoComplete: "nickname", placeholder: "What friends call you", value: f2.name, onChange: (e) => setF({ ...f2, name: e.target.value }) })), /* @__PURE__ */ React.createElement("div", { className: "inks", role: "radiogroup", "aria-label": "Your color" }, INKL.map((k, i) => /* @__PURE__ */ React.createElement("button", { key: i, role: "radio", "aria-checked": f2.ink === i, "aria-label": "Color " + (i + 1), style: { background: k[0], color: k[4] }, onClick: () => setF({ ...f2, ink: i }) }, [...f2.name || "A"][0].toUpperCase()))), /* @__PURE__ */ React.createElement("label", { className: "f" }, "A friend's code", /* @__PURE__ */ React.createElement("input", { id: "jcode", autoCapitalize: "characters", autoComplete: "off", autoCorrect: "off", placeholder: "Leave blank if you are the first one here", value: f2.code, onChange: (e) => setF({ ...f2, code: e.target.value }) })), /* @__PURE__ */ React.createElement("p", { className: "sm soft" }, "Joining saves your library to the friends server, so it's backed up and follows you to a new phone. Friends see your books, scores and progress. They never see your notes, your own shelves or any book you hide."), err && /* @__PURE__ */ React.createElement("p", { role: "alert", style: { color: "var(--bad)" } }, err), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(Go, { cls: "pri", busy: "Joining", disabled: f2.name.trim().length < 2, run: run(async () => {
+      await Cloud.join(f2);
+      keepUI("invite", "");
+      say("Welcome, " + f2.name.trim());
+    }) }, "Join"))) : /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("label", { className: "f" }, "Account key", /* @__PURE__ */ React.createElement("input", { id: "jkey", autoCapitalize: "characters", autoComplete: "off", autoCorrect: "off", placeholder: "XXXXX-XXXXX-XXXXX-XXXXX", value: key, onChange: (e) => setKey(e.target.value) })), /* @__PURE__ */ React.createElement("p", { className: "sm soft" }, "You'll find it on your other phone under Friends, then Account. Books from both places are combined."), err && /* @__PURE__ */ React.createElement("p", { role: "alert", style: { color: "var(--bad)" } }, err), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(Go, { cls: "pri", busy: "Signing in", disabled: key.replace(/\W/g, "").length < 20, run: run(async () => {
+      await Cloud.signin(key);
+      say("Signed in. Your library is up to date");
+    }) }, "Sign in"))));
+  }
+  const how = (r) => {
+    const w = nm(r.to);
+    if (r.sc) {
+      const d = r.guess ? Math.abs(r.guess - r.sc) : 0;
+      return w + " gave it " + r.sc + "." + (r.guess ? " You guessed " + r.guess + (d === 0 ? ". Spot on!" : ", " + d + " off.") : "");
+    }
+    return { new: w + " hasn't answered yet", want: w + " saved it", no: "Not for " + w, reading: w + " is reading it now", read: w + " has read it", dnf: w + " stopped reading it" }[r.st] || "";
+  };
+  function Inbox({ r }) {
+    const { eng, P, lib, open, patch, say } = use();
+    const f2 = person(r.from), b = { ...r.b, g: r.b.g || [] }, m = lib[b.id], e = eng.predict(P, b), k = Fun.cloth(b);
+    return /* @__PURE__ */ React.createElement("section", { className: "gift", style: { background: k[0], color: k[4] } }, /* @__PURE__ */ React.createElement("button", { className: "gc", onClick: () => open({ type: "book", b }), "aria-label": "Open " + b.t }, /* @__PURE__ */ React.createElement(Cover, { b })), /* @__PURE__ */ React.createElement("div", { className: "col", style: { gap: 8 } }, /* @__PURE__ */ React.createElement("p", { className: "sm row", style: { gap: 8, flexWrap: "nowrap" } }, /* @__PURE__ */ React.createElement(Av, { f: f2, s: 28 }), /* @__PURE__ */ React.createElement("b", null, f2.name, " thinks you'd love this")), /* @__PURE__ */ React.createElement("h2", null, b.t), /* @__PURE__ */ React.createElement("p", { className: "sm" }, b.a.split(",")[0], e ? " · you might give it " + e.total : ""), r.note && /* @__PURE__ */ React.createElement("p", { className: "note" }, r.note)), /* @__PURE__ */ React.createElement("div", { className: "row" }, /* @__PURE__ */ React.createElement(Go, { style: { background: k[4], color: k[0], borderColor: k[4] }, run: async () => {
+      if (!m) patch(b, { status: "want", via: "friend" });
+      await Cloud.act("reply", { id: r.id, st: "want" });
+      say("Saved. " + f2.name + " will see that");
+    } }, "Want to read"), /* @__PURE__ */ React.createElement("button", { className: "btn line", onClick: () => {
+      Cloud.act("reply", { id: r.id, st: "read" }).catch(() => {
+      });
+      open({ type: "book", b });
+    } }, "Read it"), /* @__PURE__ */ React.createElement(Go, { cls: "line", run: () => Cloud.act("reply", { id: r.id, st: "no" }) }, "Not for me")));
+  }
+  function Friends() {
+    const C = useCloud(), { open, lib, eng, P, books, signals, prefs, store } = use();
+    const h = C.home;
+    useEffect(() => {
+      if (C.me) {
+        C.refresh();
+        const s0 = setTimeout(() => keepUI("fseen", Date.now()), 3e3);
+        const t = setInterval(() => document.visibilityState === "visible" && C.refresh(), 4e4);
+        return () => {
+          clearInterval(t);
+          clearTimeout(s0);
+          keepUI("fseen", Date.now());
+          if (Cloud.home && Object.keys(Cloud.home.fresh).length) Cloud.call("hello").then(() => Cloud.refresh(), () => {
+          });
+        };
+      }
+      C.status();
+    }, [!!C.me]);
+    useEffect(() => {
+      if (h) (async () => {
+        for (const f2 of h.friends.slice(0, 12)) try {
+          await C.lib(f2.uid);
+        } catch (e) {
+        }
+      })();
+    }, [h && h.friends.map((f2) => f2.uid).join()]);
+    const me = useMemo(() => Social.side(eng, books, signals, prefs), [eng, books, signals, prefs]), M = useMemo(() => Object.fromEntries(Object.entries(C.libs).map(([u, l]) => [u, Social.match(me, Social.side(eng, l.books))])), [me, C.v]);
+    if (!C.can) return /* @__PURE__ */ React.createElement("div", { className: "wrap" }, /* @__PURE__ */ React.createElement(Top, { title: "Friends" }), /* @__PURE__ */ React.createElement("p", null, "Friends works in the Home Screen app from ", "norma-narrandi.vercel.app", "."));
+    if (!C.me) return /* @__PURE__ */ React.createElement("div", { className: "wrap" }, /* @__PURE__ */ React.createElement(Top, { title: "Friends" }), C.ready === null ? /* @__PURE__ */ React.createElement("p", { className: "soft" }, "Checking the friends server") : C.ready ? /* @__PURE__ */ React.createElement(Join, null) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("section", { className: "pick hello", style: { background: Fun.INKS.rose[0], color: Fun.INKS.rose[4] } }, /* @__PURE__ */ React.createElement(Art, { kind: "twins", ink: Fun.INKS.rose }), /* @__PURE__ */ React.createElement("div", { className: "ptxt" }, /* @__PURE__ */ React.createElement("h2", null, C.offline ? "You are offline" : "Friends is nearly ready"), /* @__PURE__ */ React.createElement("p", null, C.offline ? "Connect to the internet to join your friends." : "The app is waiting for its database. Once that is connected in Vercel, you can join here."))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => C.status() }, "Check again"))));
+    if (!h) return /* @__PURE__ */ React.createElement("div", { className: "wrap" }, /* @__PURE__ */ React.createElement(Top, { title: "Friends" }), /* @__PURE__ */ React.createElement("p", { className: "soft" }, C.err || "Finding your friends"), C.err && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => C.refresh() }, "Try again")));
+    const inn = h.inbox.filter((r) => r.st === "new"), later = h.inbox.filter((r) => r.st !== "new"), mo = today().slice(0, 7), board = [{ ...h.me, card: Cloud.card && Cloud.card() }, ...h.friends].map((f2) => ({ f: f2, p: f2.card && f2.card.mo === mo ? f2.card.pages || 0 : 0 })).sort((x, y) => y.p - x.p), top = Math.max(1, board[0].p), hits = h.sent.filter((r) => r.sc >= 38).length;
+    return /* @__PURE__ */ React.createElement("div", { className: "wrap" }, /* @__PURE__ */ React.createElement(Top, { title: "Friends", right: /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => open({ type: "invite" }) }, "Invite") }), Object.keys(h.fresh).length > 0 && /* @__PURE__ */ React.createElement("p", { className: "panel" }, Object.keys(h.fresh).map(nm).join(" and "), " joined you here."), inn.map((r) => /* @__PURE__ */ React.createElement(Inbox, { key: r.id, r })), h.friends.length ? /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement(Strip, { cls: "people" }, h.friends.map((f2) => {
+      const m = M[f2.uid], now = f2.card && f2.card.now && f2.card.now[0];
+      return /* @__PURE__ */ React.createElement("button", { key: f2.uid, onClick: () => open({ type: "friend", uid: f2.uid }), style: { background: INKL[f2.ink % 11][0], color: INKL[f2.ink % 11][4] } }, /* @__PURE__ */ React.createElement(Av, { f: f2, s: 54 }), /* @__PURE__ */ React.createElement("b", null, f2.name), /* @__PURE__ */ React.createElement("span", null, m ? m.pct === null ? "New here" : m.pct + "% match" : "Tap to compare"), /* @__PURE__ */ React.createElement("i", null, now ? "Reading " + now.t.split(/[:(]/)[0] : f2.card && f2.card.type ? f2.card.type : ""));
+    }))) : /* @__PURE__ */ React.createElement("section", { className: "bigcode" }, /* @__PURE__ */ React.createElement("p", null, "Your friend code"), /* @__PURE__ */ React.createElement("b", null, codeOf(C.me.code)), /* @__PURE__ */ React.createElement("button", { className: "btn dark", onClick: () => open({ type: "invite" }) }, "Invite your first friend")), h.buddies.length > 0 && /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h2", null, "Reading together"), h.buddies.map((d) => /* @__PURE__ */ React.createElement("button", { className: "buddy", key: d.id, onClick: () => open({ type: "buddy", id: d.id }) }, /* @__PURE__ */ React.createElement(Cover, { b: { ...d.b, g: d.b.g || [] } }), /* @__PURE__ */ React.createElement("div", { className: "col", style: { gap: 8 } }, /* @__PURE__ */ React.createElement("h3", null, d.b.t), /* @__PURE__ */ React.createElement(Race, { d }))))), h.friends.length > 0 && /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement(Head, { t: "Pages this month", s: board[0].p ? nm(board[0].f.uid) + (isMe(board[0].f.uid) ? " are" : " is") + " in front" : "Nobody is on the board yet" }), /* @__PURE__ */ React.createElement("div", null, board.slice(0, 8).map(({ f: f2, p }) => /* @__PURE__ */ React.createElement("div", { className: "prow", key: f2.uid }, /* @__PURE__ */ React.createElement(Av, { f: f2, s: 32 }), /* @__PURE__ */ React.createElement("span", null, nm(f2.uid)), /* @__PURE__ */ React.createElement("u", null, /* @__PURE__ */ React.createElement("i", { style: { width: p / top * 100 + "%", background: INKL[(f2.ink || 0) % 11][0] } })), /* @__PURE__ */ React.createElement("b", null, Fun.num(p)))))), h.feed.length > 0 && /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h2", null, "What everyone's reading"), /* @__PURE__ */ React.createElement("div", null, h.feed.filter((x) => !isMe(x.uid) || x.re.length).slice(0, 25).map((x) => /* @__PURE__ */ React.createElement(News, { key: x.uid + x.id, x })))), h.sent.length > 0 && /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement(Head, { t: "Books you sent", s: hits ? hits + (hits === 1 ? " was a hit" : " were hits") + " at 38 or more" : "You get told when they score it" }), /* @__PURE__ */ React.createElement("div", { className: "list" }, h.sent.slice(0, 12).map((r) => /* @__PURE__ */ React.createElement("button", { className: "item", key: r.id, style: { gridTemplateColumns: "48px minmax(0,1fr)" }, onClick: () => open({ type: "book", b: { ...r.b, g: r.b.g || [] } }) }, /* @__PURE__ */ React.createElement(Cover, { b: { ...r.b, g: r.b.g || [] } }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("h3", null, r.b.t), /* @__PURE__ */ React.createElement("p", { className: "sm " + (r.sc ? "gold" : "soft") }, how(r)), r.re && /* @__PURE__ */ React.createElement("p", { className: "sm" }, r.re)))))), later.length > 0 && /* @__PURE__ */ React.createElement("details", null, /* @__PURE__ */ React.createElement("summary", null, /* @__PURE__ */ React.createElement("h3", null, "Sent to you before")), /* @__PURE__ */ React.createElement("div", { className: "list" }, later.slice(0, 20).map((r) => /* @__PURE__ */ React.createElement("button", { className: "item", key: r.id, style: { gridTemplateColumns: "48px minmax(0,1fr)" }, onClick: () => open({ type: "book", b: { ...r.b, g: r.b.g || [] } }) }, /* @__PURE__ */ React.createElement(Cover, { b: { ...r.b, g: r.b.g || [] } }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("h3", null, r.b.t), /* @__PURE__ */ React.createElement("p", { className: "sm soft" }, "From ", nm(r.from), r.sc ? ", you gave it " + r.sc : "")))))), /* @__PURE__ */ React.createElement("div", { className: "row sp" }, /* @__PURE__ */ React.createElement("p", { className: "sm soft" }, C.err ? C.err : C.pending ? C.pending + " changes waiting to sync" : C.at ? "Library synced " + ago(C.at) : ""), /* @__PURE__ */ React.createElement("button", { className: "link", onClick: () => open({ type: "account" }) }, "Account")));
+  }
+  function News({ x }) {
+    const { open } = use();
+    const [pick, setPick] = useState(false);
+    const b = { ...x.b, g: x.b.g || [] }, mine = x.re.find((r) => isMe(r.by)), me = isMe(x.uid);
+    return /* @__PURE__ */ React.createElement("div", { className: "news" }, /* @__PURE__ */ React.createElement("button", { onClick: () => me ? open({ type: "book", b }) : open({ type: "friend", uid: x.uid }), "aria-label": "Open " + (me ? b.t : nm(x.uid)) }, /* @__PURE__ */ React.createElement(Av, { f: person(x.uid), s: 40 })), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("button", { onClick: () => open({ type: "book", b }) }, /* @__PURE__ */ React.createElement("p", null, /* @__PURE__ */ React.createElement("b", null, nm(x.uid)), " ", x.k === "score" ? "gave" : x.k === "finish" ? "finished" : "started", " ", /* @__PURE__ */ React.createElement("b", null, b.t), x.k === "score" && /* @__PURE__ */ React.createElement(React.Fragment, null, " ", /* @__PURE__ */ React.createElement("b", { className: "gold" }, x.sc))), /* @__PURE__ */ React.createElement("p", { className: "sm soft" }, ago(x.at))), x.re.length > 0 && /* @__PURE__ */ React.createElement("p", { className: "sm" }, x.re.map((r) => nm(r.by) + ": " + (CHEER[r.r] || "")).join(" · ")), !me && (pick ? /* @__PURE__ */ React.createElement("div", { className: "cheers" }, CHEER.slice(1).map((c, i) => /* @__PURE__ */ React.createElement("button", { key: c, "aria-pressed": !!mine && mine.r === i + 1, onClick: () => {
+      setPick(false);
+      Cloud.act("react", { uid: x.uid, id: x.id, r: mine && mine.r === i + 1 ? 0 : i + 1 }).catch(() => {
+      });
+    } }, c))) : /* @__PURE__ */ React.createElement("button", { className: "link sm", onClick: () => setPick(true) }, mine ? "Change reply" : "Reply"))), /* @__PURE__ */ React.createElement("button", { onClick: () => open({ type: "book", b }), "aria-label": "Open " + b.t }, /* @__PURE__ */ React.createElement(Cover, { b })));
+  }
+  const Race = ({ d }) => /* @__PURE__ */ React.createElement("div", { className: "race" }, d.who.map((u) => {
+    const p = (d.pr[u] || {}).p || 0, f2 = person(u);
+    return /* @__PURE__ */ React.createElement("div", { key: u }, /* @__PURE__ */ React.createElement("span", null, nm(u)), /* @__PURE__ */ React.createElement("u", null, /* @__PURE__ */ React.createElement("i", { style: { width: p + "%", background: INKL[(f2.ink || 0) % 11][0] } })), /* @__PURE__ */ React.createElement("b", null, p, "%"));
+  }));
+  function useLib(uid) {
+    const C = useCloud(), [err, setErr] = useState("");
+    useEffect(() => {
+      C.lib(uid).catch((e) => setErr(e.message));
+    }, [uid]);
+    return [C.libs[uid], err];
+  }
+  function FriendSheet({ uid }) {
+    const { eng, books, signals, prefs, open, close, say } = use();
+    const C = useCloud(), f2 = person(uid), [L, err] = useLib(uid), [sure, setSure] = useState(false), [all, setAll] = useState(false);
+    const S = useMemo(() => {
+      if (!L) return null;
+      const A = Social.side(eng, books, signals, prefs), B = Social.side(eng, L.books);
+      return { A, B, m: Social.match(A, B), b: Social.borrow(eng, A, B), t: Fun.type(L.books) };
+    }, [L, books, eng, prefs]);
+    const k = INKL[f2.ink % 11], cm = S && CATS.map((c) => {
+      const x = S.B.P.R.map((b) => b.r[c]).filter(Boolean);
+      return [c, x.length ? x.reduce((a, b) => a + b) / x.length : 0];
+    });
+    if (!S) return /* @__PURE__ */ React.createElement("p", { className: "soft" }, err || "Opening " + f2.name + "'s shelves");
+    const m = S.m, now = L.books.filter((b) => b.status === "reading"), read = L.books.filter((b) => b.status === "read"), best = L.books.filter((b) => score(b)).sort((x, y) => score(y) - score(x));
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("section", { className: "type fr", style: { background: k[0], color: k[4] } }, S.B.P.R.length ? /* @__PURE__ */ React.createElement(Flower, { cm }) : /* @__PURE__ */ React.createElement(Av, { f: f2, s: 120 }), /* @__PURE__ */ React.createElement("h2", null, f2.name), L.books.length > 2 && /* @__PURE__ */ React.createElement("p", null, /* @__PURE__ */ React.createElement("b", null, S.t.name)), /* @__PURE__ */ React.createElement("p", null, many(read.length, "book"), " read", f2.seen ? ", last here " + ago(f2.seen) : "")), m.pct === null ? /* @__PURE__ */ React.createElement("p", { className: "panel" }, books.length < 3 ? "Add a few more books and you can compare taste with " + f2.name + "." : f2.name + " has only just started, so there is nothing to compare yet. Send a recommendation to help.") : /* @__PURE__ */ React.createElement("section", { className: "match" }, /* @__PURE__ */ React.createElement("b", null, m.pct, /* @__PURE__ */ React.createElement("small", null, "%")), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("h2", null, Social.say(m.pct)), /* @__PURE__ */ React.createElement("p", { className: "sm" }, m.sure ? "From " + m.n + " books you have both scored, and your genres." : m.n ? "An early guess from " + many(m.n, "shared book") + " and your genres." : "A guess from genres alone. You haven't scored any of the same books yet.", m.both.length ? " You both like " + m.both.slice(0, 2).map(Fun.low).join(" and ") + "." : ""))), /* @__PURE__ */ React.createElement("section", { className: "duo" }, /* @__PURE__ */ React.createElement(Tile, { ink: Fun.INKS.lilac, motif: "twins", name: "Mix for two", sub: "Books new to both of you", onClick: () => open({ type: "mix", m: Social.blend(eng, S.A, S.B, today() + uid, f2.name) }, true) }), /* @__PURE__ */ React.createElement(Tile, { ink: Fun.INKS.sunny, motif: "eye", name: "Know " + f2.name + "?", sub: "Guess five of their scores", onClick: () => S.B.P.R.length < 3 ? say(f2.name + " needs to score three books first") : open({ type: "know", uid }, true) })), now.length > 0 && /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h2", null, "Reading now"), now.map((b) => /* @__PURE__ */ React.createElement("button", { key: b.id, className: "nowr", onClick: () => open({ type: "book", b: bare(b) }, true) }, /* @__PURE__ */ React.createElement(Cover, { b }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("h3", null, b.t), /* @__PURE__ */ React.createElement("div", { className: "bar", style: { gridTemplateColumns: "minmax(0,1fr) auto" } }, /* @__PURE__ */ React.createElement("u", null, /* @__PURE__ */ React.createElement("i", { style: { width: (b.p && b.page ? Math.min(100, b.page / b.p * 100) : 0) + "%" } })), /* @__PURE__ */ React.createElement("span", { className: "sm soft" }, b.p && b.page ? Math.round(b.page / b.p * 100) + "%" : "")))))), m.shared.length > 0 && /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement(Head, { t: "You've both scored", s: m.n > 1 && m.clash.d >= 6 ? "Biggest argument: " + m.clash.b.t : m.agree ? "You agree most on " + m.agree.b.t : "" }), /* @__PURE__ */ React.createElement("div", { className: "list" }, m.shared.slice(0, all ? 99 : 6).map((x) => /* @__PURE__ */ React.createElement("button", { key: x.b.id, className: "item both", onClick: () => open({ type: "duo2", b: x.b, uid }, true) }, /* @__PURE__ */ React.createElement(Cover, { b: x.b }), /* @__PURE__ */ React.createElement("h3", null, x.b.t), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("b", null, x.a), /* @__PURE__ */ React.createElement("i", null, "you")), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("b", null, x.z), /* @__PURE__ */ React.createElement("i", null, f2.name))))), m.shared.length > 6 && !all && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => setAll(true) }, "Show all ", m.shared.length))), S.b.length > 0 && /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement(Head, { t: "Steal from " + f2.name, s: "Their favorites you haven't read, best bet first" }), /* @__PURE__ */ React.createElement(Strip, null, S.b.map((x) => /* @__PURE__ */ React.createElement("button", { key: x.b.id, onClick: () => open({ type: "book", b: bare(x.b) }, true) }, /* @__PURE__ */ React.createElement(Cover, { b: x.b }), /* @__PURE__ */ React.createElement("span", null, x.b.t), /* @__PURE__ */ React.createElement("span", { className: "gold" }, f2.name, " ", x.z || "loved it", x.e ? ", you " + x.e + "?" : ""))))), best.length > 0 && /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h2", null, f2.name, "'s top shelf"), /* @__PURE__ */ React.createElement(Strip, null, best.slice(0, 15).map((b) => /* @__PURE__ */ React.createElement("button", { key: b.id, onClick: () => open({ type: "book", b: bare(b) }, true) }, /* @__PURE__ */ React.createElement(Cover, { b }), /* @__PURE__ */ React.createElement("span", { className: "gold" }, score(b), " of 50"))))), /* @__PURE__ */ React.createElement("div", null, sure ? /* @__PURE__ */ React.createElement("div", { className: "row" }, /* @__PURE__ */ React.createElement(Go, { cls: "bad", run: async () => {
+      await Cloud.act("unfriend", { uid });
+      close();
+    } }, "Yes, remove ", f2.name), /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => setSure(false) }, "Keep")) : /* @__PURE__ */ React.createElement("button", { className: "link sm", onClick: () => setSure(true) }, "Remove friend")));
+  }
+  const bare = (b) => slim(b);
+  function Duo2({ b, uid }) {
+    const { lib } = use(), f2 = person(uid), [L] = useLib(uid);
+    const a = lib[b.id], z = L && L.books.find((x) => x.id === b.id);
+    if (!a || !z) return /* @__PURE__ */ React.createElement("p", { className: "soft" }, "Loading");
+    const full = CATS.filter((c) => a.r && a.r[c] && z.r[c]), gap = full.slice().sort((x, y) => Math.abs(a.r[y] - z.r[y]) - Math.abs(a.r[x] - z.r[x]))[0], same = full.filter((c) => a.r[c] === z.r[c]).length, k = INKL[f2.ink % 11][0];
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("section", { className: "vsh" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, score(a) || "–"), /* @__PURE__ */ React.createElement("span", null, "You")), /* @__PURE__ */ React.createElement(Cover, { b }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", { style: { color: k } }, score(z) || "–"), /* @__PURE__ */ React.createElement("span", null, f2.name))), full.length ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", null, Math.abs(a.r[gap] - z.r[gap]) > 1 ? "You split over " + NAME(gap).toLowerCase() + ": you said " + a.r[gap] + ", " + f2.name + " said " + z.r[gap] + "." : "You see this one almost the same way.", same ? " You gave the same score in " + many(same, "category", "categories") + "." : ""), /* @__PURE__ */ React.createElement("div", { className: "dots" }, full.map((c) => /* @__PURE__ */ React.createElement("div", { key: c }, /* @__PURE__ */ React.createElement("span", null, NAME(c)), /* @__PURE__ */ React.createElement("u", null, [1, 2, 3, 4, 5].map((i) => /* @__PURE__ */ React.createElement("i", { key: i })), /* @__PURE__ */ React.createElement("em", { style: { left: (z.r[c] - 1) * 25 + "%", background: k } }), /* @__PURE__ */ React.createElement("em", { className: "me", style: { left: (a.r[c] - 1) * 25 + "%" } }))))), /* @__PURE__ */ React.createElement("p", { className: "sm soft" }, "Gold ring is you, the colored dot is ", f2.name, ".")) : /* @__PURE__ */ React.createElement("p", { className: "soft" }, "Score it in full, both of you, to compare category by category."));
+  }
+  function Know({ uid }) {
+    const f2 = person(uid), [L] = useLib(uid), [seed, setSeed] = useState(() => String(Math.random())), [i, setI] = useState(0), [g, setG] = useState(30), [shown, setShown] = useState(false), [off, setOff] = useState([]);
+    const q = useMemo(() => L ? Social.quiz({ books: L.books }, seed) : [], [!!L, seed]);
+    if (!q.length) return /* @__PURE__ */ React.createElement("p", { className: "soft" }, "Loading");
+    if (i >= q.length) {
+      const s = off.reduce((a2, b2) => a2 + b2, 0), a = s / q.length, w = a <= 3 ? "You could write their reviews" : a <= 6 ? "You know " + f2.name + " well" : a <= 10 ? "Getting there" : "Who is this person?";
+      return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Confetti, null), /* @__PURE__ */ React.createElement("div", { className: "champ" }, /* @__PURE__ */ React.createElement("p", { className: "est", style: { fontSize: 80 } }, a.toFixed(1)), /* @__PURE__ */ React.createElement("p", null, "points off on average"), /* @__PURE__ */ React.createElement("h2", null, w)), /* @__PURE__ */ React.createElement("div", { className: "row", style: { justifyContent: "center" } }, /* @__PURE__ */ React.createElement("button", { className: "btn pri", onClick: () => {
+        setSeed(String(Math.random()));
+        setI(0);
+        setOff([]);
+        setShown(false);
+        setG(30);
+      } }, "Play again")));
+    }
+    const b = q[i], z = total(b.r), d = Math.abs(z - g);
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "champ", key: i }, /* @__PURE__ */ React.createElement("p", { className: "soft" }, i + 1, " of ", q.length), /* @__PURE__ */ React.createElement("div", { style: { width: 140 } }, /* @__PURE__ */ React.createElement(Cover, { b })), /* @__PURE__ */ React.createElement("h2", null, "What did ", f2.name, " give it?"), /* @__PURE__ */ React.createElement("p", { className: "soft" }, b.t), /* @__PURE__ */ React.createElement("p", { className: "est", style: { fontSize: 64 } }, g)), /* @__PURE__ */ React.createElement("input", { type: "range", className: "rng", "aria-label": "Your guess", min: "10", max: "50", value: g, disabled: shown, onChange: (e) => setG(+e.target.value) }), shown ? /* @__PURE__ */ React.createElement("div", { className: "won" }, /* @__PURE__ */ React.createElement("b", null, z), /* @__PURE__ */ React.createElement("p", null, d === 0 ? "Exactly right!" : d <= 3 ? "So close, " + d + " off." : d + " off. " + (z > g ? f2.name + " liked it more than you thought." : f2.name + " was harsher than you thought."))) : null, /* @__PURE__ */ React.createElement("button", { className: "btn pri", onClick: () => {
+      if (!shown) {
+        setShown(true);
+        setOff([...off, d]);
+      } else {
+        setShown(false);
+        setG(30);
+        setI(i + 1);
+      }
+    } }, shown ? i + 1 < q.length ? "Next book" : "See how you did" : "Lock it in"));
+  }
+  function People({ on, set, note }) {
+    const h = Cloud.home;
+    return /* @__PURE__ */ React.createElement("div", { className: "ppl", role: "group", "aria-label": "Friends" }, h.friends.map((f2) => /* @__PURE__ */ React.createElement("button", { key: f2.uid, "aria-pressed": on.includes(f2.uid), onClick: () => set(on.includes(f2.uid) ? on.filter((x) => x !== f2.uid) : [...on, f2.uid]) }, /* @__PURE__ */ React.createElement(Av, { f: f2, s: 50 }), /* @__PURE__ */ React.createElement("span", null, f2.name), note && /* @__PURE__ */ React.createElement("i", null, note(f2)))));
+  }
+  function RecSheet({ b }) {
+    const { eng, close, say } = use(), C = useCloud();
+    const [on, setOn] = useState([]), [note, setNote] = useState(""), [g, setG] = useState(40), [play, setPlay2] = useState(true);
+    const h = C.home;
+    useEffect(() => {
+      if (h) h.friends.forEach((f2) => C.lib(f2.uid).catch(() => {
+      }));
+    }, []);
+    const info = useMemo(() => Object.fromEntries(h ? h.friends.map((f2) => {
+      const L = C.libs[f2.uid], x = L && L.books.find((y) => y.id === b.id), e = L && !x && eng.predict(Social.side(eng, L.books).P, b);
+      return [f2.uid, { x, e: e && e.total }];
+    }) : []), [C.v]);
+    if (!h || !h.friends.length) return /* @__PURE__ */ React.createElement("p", null, "Add a friend first, then you can send them books.");
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "nowr" }, /* @__PURE__ */ React.createElement(Cover, { b }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("h3", null, b.t), /* @__PURE__ */ React.createElement("p", { className: "sm soft" }, b.a.split(",")[0]))), /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h2", null, "Who needs this book?"), /* @__PURE__ */ React.createElement(People, { on, set: setOn, note: (f2) => {
+      const i = info[f2.uid] || {};
+      return i.x ? score(i.x) ? "Gave it " + score(i.x) : i.x.status === "want" ? "On their list" : i.x.status === "reading" ? "Reading it" : "Has it" : i.e ? "Might give it " + i.e : "";
+    } })), /* @__PURE__ */ React.createElement("label", { className: "f" }, "Say why", /* @__PURE__ */ React.createElement("textarea", { id: "recnote", maxLength: 280, placeholder: "The ending. Trust me.", value: note, onChange: (e) => setNote(e.target.value) })), /* @__PURE__ */ React.createElement("section", { className: "panel" }, /* @__PURE__ */ React.createElement("div", { className: "row sp", style: { flexWrap: "nowrap" } }, /* @__PURE__ */ React.createElement("h3", null, "Guess their score"), /* @__PURE__ */ React.createElement("button", { className: "btn", "aria-pressed": play, onClick: () => setPlay2(!play) }, play ? "On" : "Off")), play && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", { className: "est", style: { textAlign: "center", fontSize: 52 } }, g), /* @__PURE__ */ React.createElement("input", { type: "range", className: "rng", "aria-label": "Guess their score", min: "10", max: "50", value: g, onChange: (e) => setG(+e.target.value) }), /* @__PURE__ */ React.createElement("p", { className: "sm soft" }, "They don't see your guess. You find out how close you were when they score it."))), /* @__PURE__ */ React.createElement(Go, { cls: "pri", busy: "Sending", disabled: !on.length, run: async () => {
+      await Cloud.act("recommend", { to: on, b: slim(b), note, guess: play ? g : 0 });
+      say("Sent to " + on.map(nm).join(" and "));
+      close();
+    } }, on.length ? "Send to " + (on.length === 1 ? nm(on[0]) : on.length + " friends") : "Pick a friend"));
+  }
+  function BuddyNew({ b }) {
+    const { close, say, patch, lib } = use(), [on, setOn] = useState([]);
+    const h = Cloud.home;
+    if (!h || !h.friends.length) return /* @__PURE__ */ React.createElement("p", null, "Add a friend first, then you can read together.");
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "nowr" }, /* @__PURE__ */ React.createElement(Cover, { b }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("h3", null, b.t), /* @__PURE__ */ React.createElement("p", { className: "sm soft" }, b.a.split(",")[0]))), /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h2", null, "Read it with"), /* @__PURE__ */ React.createElement(People, { on, set: setOn })), /* @__PURE__ */ React.createElement("p", { className: "soft" }, "You'll see how far everyone is. Notes you leave stay locked for anyone who hasn't reached that point, so nobody gets spoiled."), /* @__PURE__ */ React.createElement(Go, { cls: "pri", disabled: !on.length, run: async () => {
+      await Cloud.act("buddy", { b: slim(b), who: on });
+      if (!lib[b.id] || lib[b.id].status === "want") patch(b, { status: "reading", started: today() });
+      say("Buddy read started");
+      close();
+    } }, "Start reading together"));
+  }
+  function BuddySheet({ id }) {
+    const C = useCloud(), { open, close, lib, patch } = use();
+    const d = C.home && C.home.buddies.find((x) => x.id === id), [t, setT] = useState(""), [sure, setSure] = useState(false);
+    const at = d ? (d.pr[C.me.uid] || {}).p || 0 : 0, [p, setP] = useState(null);
+    if (!d) return /* @__PURE__ */ React.createElement("p", { className: "soft" }, "This buddy read has ended.");
+    const b = { ...d.b, g: d.b.g || [] }, m = lib[b.id], v = p === null ? at : p;
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("button", { className: "nowr", onClick: () => open({ type: "book", b }, true) }, /* @__PURE__ */ React.createElement(Cover, { b }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("h3", null, b.t), /* @__PURE__ */ React.createElement("p", { className: "sm soft" }, b.a.split(",")[0]))), /* @__PURE__ */ React.createElement(Race, { d }), /* @__PURE__ */ React.createElement("section", { className: "panel" }, /* @__PURE__ */ React.createElement("h3", null, "How far are you?"), /* @__PURE__ */ React.createElement("p", { className: "est", style: { textAlign: "center", fontSize: 46 } }, v, "%"), /* @__PURE__ */ React.createElement("input", { type: "range", className: "rng", "aria-label": "How far are you", min: "0", max: "100", value: v, onChange: (e) => setP(+e.target.value) }), p !== null && p !== at && /* @__PURE__ */ React.createElement(Go, { cls: "pri", run: async () => {
+      if (m && m.p > 0 && m.status === "reading" && p < 100) patch(m, { page: Math.round(p / 100 * m.p) });
+      await Cloud.act("progress", { id, p });
+      setP(null);
+    } }, "Update to ", p, "%")), /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h2", null, "Notes along the way"), /* @__PURE__ */ React.createElement("label", { className: "f" }, "Leave a note at ", at, "%", /* @__PURE__ */ React.createElement("textarea", { id: "bnote", maxLength: 600, placeholder: "I do not trust him", value: t, onChange: (e) => setT(e.target.value) })), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(Go, { cls: "pri", disabled: !t.trim(), run: async () => {
+      await Cloud.act("say", { id, t });
+      setT("");
+    } }, "Leave note")), /* @__PURE__ */ React.createElement("div", null, d.talk.slice().sort((x, y) => y.p - x.p || y.at - x.at).map((c) => /* @__PURE__ */ React.createElement("div", { className: "bnote" + (c.locked ? " lock" : ""), key: c.id }, /* @__PURE__ */ React.createElement("b", null, c.p, "%"), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("p", { className: "sm" }, /* @__PURE__ */ React.createElement("b", null, nm(c.by)), " ", /* @__PURE__ */ React.createElement("span", { className: "soft" }, ago(c.at))), /* @__PURE__ */ React.createElement("p", null, c.locked ? "Locked until you reach " + c.p + "%" : c.t), isMe(c.by) && /* @__PURE__ */ React.createElement("button", { className: "link sm", onClick: () => Cloud.act("unsay", { id, c: c.id }).catch(() => {
+    }) }, "Delete"))))), !d.talk.length && /* @__PURE__ */ React.createElement("p", { className: "soft" }, "No notes yet.")), /* @__PURE__ */ React.createElement("div", null, sure ? /* @__PURE__ */ React.createElement("div", { className: "row" }, /* @__PURE__ */ React.createElement(Go, { cls: "bad", run: async () => {
+      await Cloud.act("leave", { id });
+      close();
+    } }, "Yes, leave"), /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => setSure(false) }, "Stay")) : /* @__PURE__ */ React.createElement("button", { className: "link sm", onClick: () => setSure(true) }, "Leave this buddy read")));
+  }
+  function Account() {
+    const C = useCloud(), { say, close } = use();
+    const [name, setName] = useState(C.me ? C.me.name : ""), [ink, setInk] = useState(C.home ? C.home.me.ink : 0), [ask, setAsk] = useState("");
+    if (!C.me) return null;
+    const copy = async (t, w) => {
+      try {
+        await navigator.clipboard.writeText(t);
+        say(w + " copied");
+      } catch (e) {
+        say(t);
+      }
+    };
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h2", null, "You"), /* @__PURE__ */ React.createElement("label", { className: "f" }, "Name", /* @__PURE__ */ React.createElement("input", { id: "aname", maxLength: 24, value: name, onChange: (e) => setName(e.target.value) })), /* @__PURE__ */ React.createElement("div", { className: "inks", role: "radiogroup", "aria-label": "Your color" }, INKL.map((k, i) => /* @__PURE__ */ React.createElement("button", { key: i, role: "radio", "aria-checked": ink === i, "aria-label": "Color " + (i + 1), style: { background: k[0], color: k[4] }, onClick: () => setInk(i) }, [...name || "A"][0].toUpperCase()))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(Go, { cls: "pri", disabled: name.trim().length < 2, run: async () => {
+      await Cloud.act("rename", { name, ink });
+      say("Saved");
+    } }, "Save"))), /* @__PURE__ */ React.createElement("section", { className: "panel" }, /* @__PURE__ */ React.createElement("h2", null, "Account key"), /* @__PURE__ */ React.createElement("p", { className: "keyx" }, C.me.key || "Shown on the phone you joined with"), /* @__PURE__ */ React.createElement("p", { className: "sm soft" }, "This is the only way back in on a new phone. There is no email and no reset, so keep it in your passwords or Notes. Don't share it: it opens your account."), C.me.key && /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => copy(C.me.key, "Key") }, "Copy key"))), /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h2", null, "Friend code"), /* @__PURE__ */ React.createElement("p", { className: "keyx" }, codeOf(C.me.code)), /* @__PURE__ */ React.createElement("div", { className: "row" }, /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => copy(codeOf(C.me.code), "Code") }, "Copy code"), /* @__PURE__ */ React.createElement(Go, { run: async () => {
+      await Cloud.act("newcode");
+      say("New code made. The old one no longer works");
+    } }, "Make a new code"))), /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h2", null, "Leaving"), /* @__PURE__ */ React.createElement("div", { className: "row" }, ask ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Go, { cls: "bad", run: async () => {
+      await Cloud.out(ask === "erase");
+      close();
+      say(ask === "erase" ? "Account deleted. Your library is still on this phone" : "Signed out. Your library is still on this phone");
+    } }, ask === "erase" ? "Yes, delete my account" : "Yes, sign out"), /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => setAsk("") }, "Cancel")) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => setAsk("out") }, "Sign out"), /* @__PURE__ */ React.createElement("button", { className: "btn bad", onClick: () => setAsk("erase") }, "Delete account"))), /* @__PURE__ */ React.createElement("p", { className: "sm soft" }, ask === "out" && !C.me.key ? "You have no key on this phone, so you could not get back in." : "Either way, your books stay on this phone.")));
+  }
+  function Circle({ b, mine }) {
+    const { open, patch, go } = use(), C = useCloud(), [who, setWho] = useState(null);
+    const n = C.home ? C.home.friends.length : 0;
+    useEffect(() => {
+      let on = true;
+      if (C.me && n) C.call("who", { id: b.id }).then((r) => on && setWho(r.who), () => {
+      });
+      return () => {
+        on = false;
+      };
+    }, [b.id, n]);
+    if (!C.can || !C.me || !C.home) return null;
+    if (!n) return null;
+    return /* @__PURE__ */ React.createElement("section", { className: "circle" }, who && who.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "row", style: { gap: 8 } }, who.map((w) => {
+      const f2 = person(w.uid), s = score(w);
+      return /* @__PURE__ */ React.createElement("button", { key: w.uid, className: "fchip", onClick: () => s && mine && score(mine) ? open({ type: "duo2", b, uid: w.uid }, true) : open({ type: "friend", uid: w.uid }, true) }, /* @__PURE__ */ React.createElement(Av, { f: f2, s: 30 }), /* @__PURE__ */ React.createElement("span", null, f2.name, " ", /* @__PURE__ */ React.createElement("b", null, s || (w.status ? SNAME[w.status].toLowerCase() : "owns it"))));
+    })), /* @__PURE__ */ React.createElement("div", { className: "row" }, /* @__PURE__ */ React.createElement("button", { className: "btn pri", onClick: () => open({ type: "rec", b }, true) }, "Recommend to a friend"), /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => open({ type: "buddynew", b }, true) }, "Read together")), mine && /* @__PURE__ */ React.createElement("button", { className: "link sm", onClick: () => patch(b, { priv: !mine.priv }) }, mine.priv ? "Hidden from friends. Show it" : "Hide this book from friends"));
+  }
   const Flower = ({ cm }) => /* @__PURE__ */ React.createElement("svg", { className: "flower", viewBox: "-100 -100 200 200", "aria-hidden": "true" }, cm.map(([c, v], i) => {
     const l = v ? 22 + (v - 1) * 18 : 14;
     return /* @__PURE__ */ React.createElement("ellipse", { key: c, cx: "0", cy: -12 - l / 2, rx: "15", ry: l / 2 + 4, fill: HUE[c], stroke: "#12251c", strokeWidth: "2.5", transform: "rotate(" + i * 36 + ")" });
@@ -747,7 +1305,7 @@
       return t2 >= m && (i === 0 || t2 < BANDS[i - 1][0]);
     }).length]);
     if (!books.length) return /* @__PURE__ */ React.createElement("div", { className: "col" }, /* @__PURE__ */ React.createElement("p", null, "This page fills in as you rate: what kind of reader you are, odd facts about your shelves, and a recap of your year."), /* @__PURE__ */ React.createElement("button", { className: "btn pri", onClick: () => go("find") }, "Rate your first book"));
-    return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("section", { className: "type", style: { background: t.ink[0], color: t.ink[4] } }, R.length ? /* @__PURE__ */ React.createElement(Flower, { cm }) : /* @__PURE__ */ React.createElement(Art, { kind: t.motif, ink: t.ink, cls: "flower" }), /* @__PURE__ */ React.createElement("p", { className: "sm" }, /* @__PURE__ */ React.createElement("b", null, "You are")), /* @__PURE__ */ React.createElement("h2", null, t.name), /* @__PURE__ */ React.createElement("p", null, typeLine(t)), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("button", { className: "btn", style: { background: t.ink[4], color: t.ink[0], borderColor: t.ink[4] }, onClick: () => share({ ink: t.ink, motif: t.motif, small: "I am", title: t.name, lines: [typeLine(t).split(". ")[0].replace("wins you over", "wins me over").replace("your favorites", "my favorites") + "."] }, setPic) }, "Share card"))), ps.length > 0 ? /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h2", null, "Your recaps"), /* @__PURE__ */ React.createElement(Strip, { cls: "tiles" }, ps.map((p, i) => /* @__PURE__ */ React.createElement(Tile, { key: p.id, ink: [Fun.INKS.fire, Fun.INKS.sea, Fun.INKS.leaf, Fun.INKS.rose][i % 4], motif: ["pillars", "waves", "sun", "moon"][i % 4], name: p.label, sub: many(p.books.length, "book") + (p.sofar ? " so far" : ""), onClick: () => setStory(p) })))) : /* @__PURE__ */ React.createElement("p", { className: "soft" }, "Your recap opens at three finished books."), fs.length > 0 && /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h2", null, "Facts about you"), /* @__PURE__ */ React.createElement(Strip, { cls: "facts" }, fs.map((f2, i) => /* @__PURE__ */ React.createElement(Fact, { key: f2.k, f: f2, i })))), tr.length > 0 && /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h2", null, "Where you sit"), /* @__PURE__ */ React.createElement("div", { className: "traits" }, tr.map(([a, b, v, s], i) => /* @__PURE__ */ React.createElement("div", { key: a }, /* @__PURE__ */ React.createElement("p", null, /* @__PURE__ */ React.createElement("b", null, a), /* @__PURE__ */ React.createElement("b", null, b)), /* @__PURE__ */ React.createElement("u", null, /* @__PURE__ */ React.createElement("i", { style: { left: v * 100 + "%", background: BITS[i % 6] } })), /* @__PURE__ */ React.createElement("p", { className: "sm soft" }, s))))), R.length > 0 && /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h2", null, "How you score each category"), /* @__PURE__ */ React.createElement("div", null, cm.slice().sort((x, y) => y[1] - x[1]).map(([c, v]) => /* @__PURE__ */ React.createElement(Bar, { key: c, name: RUBRIC.find((x) => x.id === c).name, v, hue: HUE[c], show: v ? void 0 : "–" })))), /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement(Head, { t: "Stamp card", s: st.filter((x) => x.done).length + " of " + st.length + " collected" }), /* @__PURE__ */ React.createElement("div", { className: "stamps" }, st.map((x, i) => /* @__PURE__ */ React.createElement("div", { key: x.id, className: x.done ? "on" : "", style: { "--h": x.ink, "--r": i * 37 % 11 - 5 + "deg" } }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 100 100", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("circle", { cx: "50", cy: "50", r: "45", className: "o" }), /* @__PURE__ */ React.createElement("circle", { cx: "50", cy: "50", r: "38", className: "o t" }), /* @__PURE__ */ React.createElement("g", { transform: "translate(22 22) scale(.56)", dangerouslySetInnerHTML: { __html: Fun.ART[STAMP[x.id]]("var(--h)", "var(--h2)", "var(--h)") } })), /* @__PURE__ */ React.createElement("b", null, x.name), /* @__PURE__ */ React.createElement("span", null, x.done ? x.how : x.how + (x.need > 1 ? " (" + x.have + " of " + x.need + ")" : "")))))), R.length > 1 && /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h2", null, "Where your ratings land"), /* @__PURE__ */ React.createElement("div", null, bands.map(([n, c], i) => /* @__PURE__ */ React.createElement(Bar, { key: n, name: n, v: c, hue: LEVEL[4 - i], max: Math.max(1, ...bands.map((b) => b[1])), show: String(c) })))), chk.length > 0 && /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h2", null, "How close are the estimates?"), /* @__PURE__ */ React.createElement("p", null, "Off by ", off(chk).toFixed(1), " points on average over ", many(chk.length, "book"), ".", chk.length >= 8 ? " Last five: " + off(chk.slice(0, 5)).toFixed(1) + ". First five: " + off(chk.slice(-5)).toFixed(1) + "." : ""), /* @__PURE__ */ React.createElement("div", { className: "list" }, chk.slice(0, 5).map((b) => /* @__PURE__ */ React.createElement("button", { className: "item", key: b.id, style: { gridTemplateColumns: "minmax(0,1fr) auto" }, onClick: () => open({ type: "book", b }) }, /* @__PURE__ */ React.createElement("h3", null, b.t), /* @__PURE__ */ React.createElement("span", { className: "sm soft" }, "guessed ", b.predAtRating, ", you gave ", total(b.r)))))));
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("section", { className: "type", style: { background: t.ink[0], color: t.ink[4] } }, R.length ? /* @__PURE__ */ React.createElement(Flower, { cm }) : /* @__PURE__ */ React.createElement(Art, { kind: t.motif, ink: t.ink, cls: "flower" }), /* @__PURE__ */ React.createElement("p", { className: "sm" }, /* @__PURE__ */ React.createElement("b", null, "You are")), /* @__PURE__ */ React.createElement("h2", null, t.name), /* @__PURE__ */ React.createElement("p", null, typeLine(t)), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("button", { className: "btn", style: { background: t.ink[4], color: t.ink[0], borderColor: t.ink[4] }, onClick: () => share({ ink: t.ink, motif: t.motif, small: "I am", title: t.name, lines: [typeLine(t).split(". ")[0].replace("wins you over", "wins me over").replace("your favorites", "my favorites") + "."] }, setPic) }, "Share card"))), /* @__PURE__ */ React.createElement(Goal, null), /* @__PURE__ */ React.createElement(Streak, null), ps.length > 0 ? /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h2", null, "Your recaps"), /* @__PURE__ */ React.createElement(Strip, { cls: "tiles" }, ps.map((p, i) => /* @__PURE__ */ React.createElement(Tile, { key: p.id, ink: [Fun.INKS.fire, Fun.INKS.sea, Fun.INKS.leaf, Fun.INKS.rose][i % 4], motif: ["pillars", "waves", "sun", "moon"][i % 4], name: p.label, sub: many(p.books.length, "book") + (p.sofar ? " so far" : ""), onClick: () => setStory(p) })))) : /* @__PURE__ */ React.createElement("p", { className: "soft" }, "Your recap opens at three finished books."), fs.length > 0 && /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h2", null, "Facts about you"), /* @__PURE__ */ React.createElement(Strip, { cls: "facts" }, fs.map((f2, i) => /* @__PURE__ */ React.createElement(Fact, { key: f2.k, f: f2, i })))), tr.length > 0 && /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h2", null, "Where you sit"), /* @__PURE__ */ React.createElement("div", { className: "traits" }, tr.map(([a, b, v, s], i) => /* @__PURE__ */ React.createElement("div", { key: a }, /* @__PURE__ */ React.createElement("p", null, /* @__PURE__ */ React.createElement("b", null, a), /* @__PURE__ */ React.createElement("b", null, b)), /* @__PURE__ */ React.createElement("u", null, /* @__PURE__ */ React.createElement("i", { style: { left: v * 100 + "%", background: BITS[i % 6] } })), /* @__PURE__ */ React.createElement("p", { className: "sm soft" }, s))))), R.length > 0 && /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h2", null, "How you score each category"), /* @__PURE__ */ React.createElement("div", null, cm.slice().sort((x, y) => y[1] - x[1]).map(([c, v]) => /* @__PURE__ */ React.createElement(Bar, { key: c, name: RUBRIC.find((x) => x.id === c).name, v, hue: HUE[c], show: v ? void 0 : "–" })))), /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement(Head, { t: "Stamp card", s: st.filter((x) => x.done).length + " of " + st.length + " collected" }), /* @__PURE__ */ React.createElement("div", { className: "stamps" }, st.map((x, i) => /* @__PURE__ */ React.createElement("div", { key: x.id, className: x.done ? "on" : "", style: { "--h": x.ink, "--r": i * 37 % 11 - 5 + "deg" } }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 100 100", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("circle", { cx: "50", cy: "50", r: "45", className: "o" }), /* @__PURE__ */ React.createElement("circle", { cx: "50", cy: "50", r: "38", className: "o t" }), /* @__PURE__ */ React.createElement("g", { transform: "translate(22 22) scale(.56)", dangerouslySetInnerHTML: { __html: Fun.ART[STAMP[x.id]]("var(--h)", "var(--h2)", "var(--h)") } })), /* @__PURE__ */ React.createElement("b", null, x.name), /* @__PURE__ */ React.createElement("span", null, x.done ? x.how : x.how + (x.need > 1 ? " (" + x.have + " of " + x.need + ")" : "")))))), R.length > 1 && /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h2", null, "Where your ratings land"), /* @__PURE__ */ React.createElement("div", null, bands.map(([n, c], i) => /* @__PURE__ */ React.createElement(Bar, { key: n, name: n, v: c, hue: LEVEL[4 - i], max: Math.max(1, ...bands.map((b) => b[1])), show: String(c) })))), chk.length > 0 && /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h2", null, "How close are the estimates?"), /* @__PURE__ */ React.createElement("p", null, "Off by ", off(chk).toFixed(1), " points on average over ", many(chk.length, "book"), ".", chk.length >= 8 ? " Last five: " + off(chk.slice(0, 5)).toFixed(1) + ". First five: " + off(chk.slice(-5)).toFixed(1) + "." : ""), /* @__PURE__ */ React.createElement("div", { className: "list" }, chk.slice(0, 5).map((b) => /* @__PURE__ */ React.createElement("button", { className: "item", key: b.id, style: { gridTemplateColumns: "minmax(0,1fr) auto" }, onClick: () => open({ type: "book", b }) }, /* @__PURE__ */ React.createElement("h3", null, b.t), /* @__PURE__ */ React.createElement("span", { className: "sm soft" }, "guessed ", b.predAtRating, ", you gave ", total(b.r)))))));
   }
   const STAMP = { first: "sun", ten: "stack", fifty: "rings", brick: "pillars", old: "clock", hop: "dots", rare: "deep", series: "steps", top: "peaks", against: "stray", quit: "door", mind: "eye" };
   async function share(o, setPic) {
@@ -910,7 +1468,7 @@
       window.claude && window.claude.use && window.claude.use("downloads").then(setDl, () => {
       });
     }, []);
-    const dump = () => JSON.stringify({ app: "norma-narrandi", v: 1, at: today(), books: store.books, signals: store.signals, meta: { prefs: store.meta.prefs || DEFAULT_PREFS, ...store.meta.mixes ? { mixes: store.meta.mixes } : {} } });
+    const dump = () => JSON.stringify({ app: "norma-narrandi", v: 1, at: today(), books: store.books, signals: store.signals, meta: { prefs: store.meta.prefs || DEFAULT_PREFS, ...store.meta.mixes ? { mixes: store.meta.mixes } : {}, ...store.meta.goal ? { goal: store.meta.goal } : {}, ...store.meta.log ? { log: store.meta.log } : {} } });
     const copy = async () => {
       const d = dump();
       if (window.ReactNativeWebView) {
@@ -937,6 +1495,7 @@
           putMany("signals", Object.entries(d.signals || {}).filter(([k, f2]) => /^[\w.-]{1,60}$/.test(k) && f2 && f2.b && f2.b.t && f2.b.a && Array.isArray(f2.b.g)));
           if (d.meta && d.meta.prefs) putMany("meta", [["prefs", d.meta.prefs]]);
           if (d.meta && d.meta.mixes && Array.isArray(d.meta.mixes.list)) putMany("meta", [["mixes", { list: d.meta.mixes.list.filter(okMix) }]]);
+          for (const k of ["goal", "log"]) if (d.meta && d.meta[k] && typeof d.meta[k] === "object") putMany("meta", [[k, d.meta[k]]]);
           setMsg(many(bs.length, "book") + " restored.");
           setTxt("");
           return;
@@ -964,7 +1523,7 @@
         setMsg("That isn't a backup from this app or a Goodreads library export.");
       }
     };
-    return /* @__PURE__ */ React.createElement("section", { className: "panel" }, /* @__PURE__ */ React.createElement("div", { className: "row sp" }, /* @__PURE__ */ React.createElement("h2", null, "Import and backup"), window.claude && /* @__PURE__ */ React.createElement("claude-share", null)), /* @__PURE__ */ React.createElement("p", { className: "soft sm" }, store.mode === "cloud" ? "Your library is saved privately to your Claude account." : store.mode === "phone" ? "Your library is saved on this phone. Keep a backup." : "Your library is saved on this device only. Keep a backup."), /* @__PURE__ */ React.createElement("div", { className: "row" }, /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: copy }, window.ReactNativeWebView ? "Share backup" : "Copy backup"), dl && /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => dl.save({ filename: "norma-narrandi-backup.json", data: dump() }).catch(() => {
+    return /* @__PURE__ */ React.createElement("section", { className: "panel" }, /* @__PURE__ */ React.createElement("div", { className: "row sp" }, /* @__PURE__ */ React.createElement("h2", null, "Import and backup"), window.claude && /* @__PURE__ */ React.createElement("claude-share", null)), /* @__PURE__ */ React.createElement("p", { className: "soft sm" }, store.mode === "cloud" ? "Your library is saved privately to your Claude account." : store.mode === "phone" ? "Your library is saved on this phone. Keep a backup." : Cloud.me ? "Your library is synced to your Friends account. A backup now and then is still a good habit." : "Your library is saved on this device only. Keep a backup."), /* @__PURE__ */ React.createElement("div", { className: "row" }, /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: copy }, window.ReactNativeWebView ? "Share backup" : "Copy backup"), dl && /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => dl.save({ filename: "norma-narrandi-backup.json", data: dump() }).catch(() => {
     }) }, "Save backup file")), /* @__PURE__ */ React.createElement("label", { className: "f" }, "Open a backup or a Goodreads export (.csv)", /* @__PURE__ */ React.createElement("input", { type: "file", accept: ".csv,.json,text/csv,application/json,text/plain", onChange: (e) => {
       const f2 = e.target.files[0];
       if (f2) f2.text().then(load);
@@ -998,10 +1557,19 @@
       return /* @__PURE__ */ React.createElement(Tile, { key: c.id, ink: Fun.INKS[f2[3]], motif: f2[2], name: c.name, sub: "", onClick: () => openCat(c.id) });
     })) : /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("div", { className: "five", role: "group", "aria-label": "Score" }, [1, 2, 3, 4, 5].map((i) => /* @__PURE__ */ React.createElement("button", { key: i, "aria-checked": n === i, role: "radio", style: { "--h": LEVEL[i - 1] }, onClick: () => setN(i) }, i))), /* @__PURE__ */ React.createElement("h2", null, "What a ", n, " looks like"), /* @__PURE__ */ React.createElement("div", null, rubric.map((c) => /* @__PURE__ */ React.createElement("div", { className: "lvl", key: c.id, style: { gridTemplateColumns: "minmax(0,1fr)" } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("h3", null, /* @__PURE__ */ React.createElement("i", { className: "dot", style: { background: HUE[c.id] } }), c.name), /* @__PURE__ */ React.createElement("p", null, c.levels[n - 1] === RUBRIC.find((x) => x.id === c.id).levels[n - 1] ? DEEP[c.id].lv[n - 1] : c.levels[n - 1])))))), /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h2", null, "What the total means"), /* @__PURE__ */ React.createElement("div", null, BANDS.map(([m, n2], i) => /* @__PURE__ */ React.createElement("div", { className: "gen", style: { gridTemplateColumns: "minmax(0,1fr) auto" }, key: n2 }, /* @__PURE__ */ React.createElement("span", null, n2), /* @__PURE__ */ React.createElement("span", { className: "serif", style: { fontSize: 20 } }, i === 4 ? "10 to 19" : m + " to " + (i ? BANDS[i - 1][0] - 1 : 50)))))), /* @__PURE__ */ React.createElement("section", { className: "col" }, /* @__PURE__ */ React.createElement("h2", null, "Keeping scores honest"), /* @__PURE__ */ React.createElement("p", null, "Start every category at 3. Move up or down only if you can name the scene that earned it."), /* @__PURE__ */ React.createElement("p", null, "Judge each category alone. A book can have a 2 for plot and a 5 for prose."), /* @__PURE__ */ React.createElement("p", null, "Save 5 for books you would use as the example. If everything is a 5, sorting stops working.")));
   }
-  const ICON = { library: "M4 4h4v16H4zM8 4h4v16H8zM13.2 5.2l3.8-1 4 15-3.8 1z", find: "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L21 21", "for-you": "M12 3l2.5 6 6.5.5-5 4.2 1.600 6.300L12 16.600 6.400 20 8 13.700 3 9.500 9.500 9z", taste: "M12 12a4.200 4.200 0 1 0 0-8.400 4.200 4.200 0 0 0 0 8.400zM4 20.500c.8-4 4-6 8-6s7.200 2 8 6" };
-  const TABS = [["for-you", "For you", ForYou], ["find", "Find", Find], ["library", "Library", Library], ["taste", "You", You]];
+  const ICON = { library: "M4 4h4v16H4zM8 4h4v16H8zM13.2 5.2l3.8-1 4 15-3.8 1z", find: "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L21 21", "for-you": "M12 3l2.5 6 6.5.5-5 4.2 1.600 6.300L12 16.600 6.400 20 8 13.700 3 9.500 9.500 9z", friends: "M8.500 11.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2 19.500c.6-3.400 3.200-5 6.500-5s5.900 1.600 6.500 5M16 11.500a3 3 0 1 0-1.500-5.600M17.500 14.700c2.400.4 4 1.900 4.500 4.800", taste: "M12 12a4.200 4.200 0 1 0 0-8.400 4.200 4.200 0 0 0 0 8.400zM4 20.500c.8-4 4-6 8-6s7.200 2 8 6" };
+  const Badge = () => {
+    useCloud();
+    const n = news();
+    return n ? /* @__PURE__ */ React.createElement("b", { className: "badge", "aria-label": n + " new" }, n > 9 ? "9+" : n) : null;
+  };
+  const TABS = [["for-you", "For you", ForYou], ["find", "Find", Find], ["library", "Library", Library], ["friends", "Friends", Friends], ["taste", "You", You]];
   const hash = () => {
     const h = location.hash.slice(1);
+    if (h.startsWith("join-")) {
+      keepUI("invite", h.slice(5).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8));
+      return "friends";
+    }
     return h === "guide" ? "taste" : TABS.some((t) => t[0] === h) ? h : "for-you";
   };
   function App({ store }) {
@@ -1130,18 +1698,19 @@
       const old = l.map((b) => store.books[b.id]).filter(Boolean);
       if (!old.length) return;
       for (const b of old) {
-        if (shelf === "owned" && b.status) {
+        if (shelf[1] === ":") store.put("books", b.id, { ...b, tags: (b.tags || []).filter((x2) => x2 !== shelf.slice(2)) });
+        else if (shelf === "owned" && b.status) {
           const n = { ...b };
           delete n.owned;
           store.put("books", b.id, n);
         } else if (shelf !== "owned" && b.owned) {
           const n = { ...b };
-          for (const k of ["status", "r", "quick", "finished", "started", "page", "ratedAt", "predAtRating", "fav"]) delete n[k];
+          for (const k of ["status", "r", "quick", "finished", "started", "page", "ratedAt", "predAtRating", "fav", "past"]) delete n[k];
           store.put("books", b.id, n);
         } else store.del("books", b.id);
       }
-      const was = shelf !== "owned" && old.length === 1 && score(old[0]) ? " and its score" : "";
-      say("Removed " + (old.length === 1 ? old[0].t + was : many(old.length, "book")) + (SNAME[shelf] || shelf === "owned" ? " from " + (SNAME[shelf] || "Owned") : ""), () => old.forEach((b) => store.put("books", b.id, b)));
+      const was = shelf !== "owned" && shelf[1] !== ":" && old.length === 1 && score(old[0]) ? " and its score" : "";
+      say("Removed " + (old.length === 1 ? old[0].t + was : many(old.length, "book")) + (shelf[1] === ":" ? " from " + shelf.slice(2) : SNAME[shelf] || shelf === "owned" ? " from " + (SNAME[shelf] || "Owned") : ""), () => old.forEach((b) => store.put("books", b.id, b)));
     };
     const moveTo = (l, st) => {
       const old = l.map((b) => store.books[b.id]).filter(Boolean);
@@ -1176,7 +1745,11 @@
       const s = books.filter(score).sort((x2, y) => score(y) - score(x2)), f2 = (b) => ({ title: b.t, author: b.a.split(",")[0], score: score(b) + "/50", ...rated(b.r) >= 3 ? { categories: b.r } : {} }), a = P.G.a, G = Object.keys(a).sort((x2, y) => a[y] - a[x2]);
       return { genres: G.filter((g) => a[g] > 0 && !["Adventure", "Contemporary"].includes(g)), taste: { highest_rated: s.slice(0, 14).map(f2), lowest_rated: s.slice(-6).filter((b) => score(b) < 30).map(f2), likes_genres: G.filter((g) => a[g] > 0.1).slice(0, 8), dislikes_genres: G.filter((g) => a[g] < -0.05), avoid: Object.keys(prefs.genres).filter((g) => prefs.genres[g] === "never"), cares_most_about: CATS.filter((c) => (prefs.weights[c] || 1) > 1), passed_on: signals.filter((f3) => f3.v === -1).slice(-20).map((f3) => f3.b.t + (f3.why && f3.why.length ? " (" + f3.why.map((w) => w === "a" ? "author" : w.slice(2)).join(", ") + ")" : "")), have: books.map((b) => b.t).concat((store.meta.fresh && store.meta.fresh.books || []).map((b) => b.t)).slice(0, 250) } };
     };
-    const open = (x2, push) => setStack((s) => x2.type === "no" ? [...s.filter((y) => y.type === "mix" || y.type === "face" || y.type === "series" || y.type === "author"), x2] : push || s.length ? [...s, x2] : [x2]), close = () => setStack((s) => s.slice(0, -1));
+    const open = (x2, push) => setStack((s) => x2.type === "no" ? [...s.filter((y) => y.type === "mix" || y.type === "face" || y.type === "series" || y.type === "author" || y.type === "friend"), x2] : push || s.length ? [...s, x2] : [x2]), close = () => setStack((s) => s.slice(0, -1));
+    if (Cloud.can) Cloud.card = () => {
+      const mo = today().slice(0, 7), y = mo.slice(0, 4);
+      return { mo, pages: monthPages(store, books.filter((b) => !b.priv), mo), n: doneIn(books, y), type: books.length > 2 ? Fun.type(books.filter((b) => !b.priv)).name : "", now: books.filter((b) => b.status === "reading" && !b.priv).slice(0, 2).map((b) => ({ id: b.id, t: b.t, a: b.a })) };
+    };
     const v = { setPlay, openCat, saveMany, setStory, setPic, sub, setSub, store, lib, books, signals, prefs, eng, full, P, rubric, open, close, go, say, patch, put: store.put, saveRating, quickAdd, remove, takeOff, moveTo, setGenre, feedback, undoSignal: (id) => store.del("signals", id), tasteFor, fresh: store.meta.fresh || {}, setFresh: (f2) => store.put("meta", "fresh", f2), setWeight: (c, w) => {
       const ws = { ...prefs.weights };
       if (w === 1) delete ws[c];
@@ -1192,10 +1765,13 @@
     return /* @__PURE__ */ React.createElement(Ctx.Provider, { value: v }, /* @__PURE__ */ React.createElement("div", { className: "app" }, /* @__PURE__ */ React.createElement("main", { ref: main }, /* @__PURE__ */ React.createElement(S, { key: tab })), /* @__PURE__ */ React.createElement("nav", { "aria-label": "Main" }, TABS.map(([k, n]) => /* @__PURE__ */ React.createElement("button", { key: k, "aria-current": tab === k ? "page" : void 0, onClick: () => {
       setStack([]);
       tab === k ? main.current.scrollTo({ top: 0 }) : go(k);
-    } }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: ICON[k] })), n)))), x && /* @__PURE__ */ React.createElement(Sheet, { key: stack.length + (x.b ? x.b.id : x.m ? x.m.id : x.type) + x.type, title: x.type === "book" ? lib[x.b.id] ? SNAME[lib[x.b.id].status] || "Owned" : "Not on your shelves" : x.type === "no" ? "Not for me" : x.type === "mix" ? "Mix" : x.type === "make" ? "Make a mix" : x.type === "face" ? "Face-off" : x.type === "series" ? "Series" : x.type === "author" ? "Author" : "Add a book", bare: x.type === "mix" || x.type === "book" || x.type === "series" || x.type === "author", onClose: close }, x.type === "book" ? /* @__PURE__ */ React.createElement(BookSheet, { b0: x.b }) : x.type === "no" ? /* @__PURE__ */ React.createElement(NoSheet, { b: x.b }) : x.type === "mix" ? /* @__PURE__ */ React.createElement(MixSheet, { m: x.m }) : x.type === "make" ? /* @__PURE__ */ React.createElement(MakeSheet, null) : x.type === "face" ? /* @__PURE__ */ React.createElement(FaceSheet, null) : x.type === "series" ? /* @__PURE__ */ React.createElement(SeriesSheet, { b: x.b, s: x.s }) : x.type === "author" ? /* @__PURE__ */ React.createElement(AuthorSheet, { a: x.a }) : /* @__PURE__ */ React.createElement(AddSheet, { t: x.t })), play && /* @__PURE__ */ React.createElement(Play, { p: play, onClose: () => setPlay(null) }), cat && /* @__PURE__ */ React.createElement(Sheet, { key: cat, title: "Grading guide", bare: true, onClose: () => openCat(null) }, /* @__PURE__ */ React.createElement(CatSheet, { id: cat })), story && /* @__PURE__ */ React.createElement(Story, { p: story, onClose: () => setStory(null) }), pic !== null && /* @__PURE__ */ React.createElement(Pic, { src: pic, onClose: () => setPic(null) }), toast && /* @__PURE__ */ React.createElement("div", { className: "toast", role: "status", key: toast.k }, /* @__PURE__ */ React.createElement("span", null, toast.m), toast.undo && /* @__PURE__ */ React.createElement("button", { onClick: () => {
+    } }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: ICON[k] })), n, k === "friends" && /* @__PURE__ */ React.createElement(Badge, null))))), x && /* @__PURE__ */ React.createElement(Sheet, { key: stack.length + (x.b ? x.b.id : x.m ? x.m.id : x.type) + x.type, title: x.type === "book" ? lib[x.b.id] ? SNAME[lib[x.b.id].status] || "Owned" : "Not on your shelves" : x.type === "no" ? "Not for me" : x.type === "mix" ? "Mix" : x.type === "make" ? "Make a mix" : x.type === "face" ? "Face-off" : x.type === "series" ? "Series" : x.type === "author" ? "Author" : { friend: "Friend", rec: "Recommend", duo2: "Side by side", buddy: "Reading together", buddynew: "Read together", know: "How well do you know them?", invite: "Invite", account: "Account", scan: "Scan a book" }[x.type] || "Add a book", bare: x.type === "mix" || x.type === "book" || x.type === "series" || x.type === "author", onClose: close }, x.type === "book" ? /* @__PURE__ */ React.createElement(BookSheet, { b0: x.b }) : x.type === "no" ? /* @__PURE__ */ React.createElement(NoSheet, { b: x.b }) : x.type === "mix" ? /* @__PURE__ */ React.createElement(MixSheet, { m: x.m }) : x.type === "make" ? /* @__PURE__ */ React.createElement(MakeSheet, null) : x.type === "face" ? /* @__PURE__ */ React.createElement(FaceSheet, null) : x.type === "series" ? /* @__PURE__ */ React.createElement(SeriesSheet, { b: x.b, s: x.s }) : x.type === "author" ? /* @__PURE__ */ React.createElement(AuthorSheet, { a: x.a }) : x.type === "friend" ? /* @__PURE__ */ React.createElement(FriendSheet, { uid: x.uid }) : x.type === "rec" ? /* @__PURE__ */ React.createElement(RecSheet, { b: x.b }) : x.type === "duo2" ? /* @__PURE__ */ React.createElement(Duo2, { b: x.b, uid: x.uid }) : x.type === "buddy" ? /* @__PURE__ */ React.createElement(BuddySheet, { id: x.id }) : x.type === "buddynew" ? /* @__PURE__ */ React.createElement(BuddyNew, { b: x.b }) : x.type === "know" ? /* @__PURE__ */ React.createElement(Know, { uid: x.uid }) : x.type === "invite" ? /* @__PURE__ */ React.createElement(InviteSheet, null) : x.type === "account" ? /* @__PURE__ */ React.createElement(Account, null) : x.type === "scan" ? /* @__PURE__ */ React.createElement(ScanSheet, null) : /* @__PURE__ */ React.createElement(AddSheet, { t: x.t })), play && /* @__PURE__ */ React.createElement(Play, { p: play, onClose: () => setPlay(null) }), cat && /* @__PURE__ */ React.createElement(Sheet, { key: cat, title: "Grading guide", bare: true, onClose: () => openCat(null) }, /* @__PURE__ */ React.createElement(CatSheet, { id: cat })), story && /* @__PURE__ */ React.createElement(Story, { p: story, onClose: () => setStory(null) }), pic !== null && /* @__PURE__ */ React.createElement(Pic, { src: pic, onClose: () => setPic(null) }), toast && /* @__PURE__ */ React.createElement("div", { className: "toast", role: "status", key: toast.k }, /* @__PURE__ */ React.createElement("span", null, toast.m), toast.undo && /* @__PURE__ */ React.createElement("button", { onClick: () => {
       toast.undo();
       setToast(null);
     } }, toast.label || "Undo")));
   }
-  openStore().then((s) => ReactDOM.createRoot(document.getElementById("root")).render(/* @__PURE__ */ React.createElement(App, { store: s })));
+  openStore().then((s) => {
+    Cloud.attach(s);
+    return s;
+  }).then((s) => ReactDOM.createRoot(document.getElementById("root")).render(/* @__PURE__ */ React.createElement(App, { store: s })));
 })();
