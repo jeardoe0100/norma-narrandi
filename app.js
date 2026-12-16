@@ -110,8 +110,49 @@
   const HUE = { characters: "#ff9fc5", relationships: "#ff5c38", communication: "#86c9ff", prose: "#fff3dc", world: "#b9e05c", tropes: "#ffc233", plot: "#ff8a3d", pacing: "#8fe0c2", payoff: "#b8a2ff", impact: "#4fb8a2" };
   const Bar = ({ name, v, max = 5, show, hue }) => /* @__PURE__ */ React.createElement("div", { className: "bar" }, /* @__PURE__ */ React.createElement("span", null, name), /* @__PURE__ */ React.createElement("u", null, /* @__PURE__ */ React.createElement("i", { style: { background: hue, width: Math.max(0, v / max * 100) + "%" } })), /* @__PURE__ */ React.createElement("b", null, show ?? v.toFixed(1)));
   const Seg = ({ opts, value, onPick, label }) => /* @__PURE__ */ React.createElement("div", { className: "seg", role: "group", "aria-label": label }, opts.map(([v, n]) => /* @__PURE__ */ React.createElement("button", { key: v, "aria-pressed": value === v, onClick: () => onPick(v) }, n)));
-  function Sheet({ title, onClose, children, bare: bare2 }) {
-    const r = useRef();
+  function usePull(el, away, min, off) {
+    const s = useRef(null);
+    const to = (y, ease) => {
+      const n = el.current;
+      if (!n) return;
+      n.style.animation = "none";
+      n.style.transition = ease ? "transform .2s ease-out" : "none";
+      n.style.transform = y ? "translateY(" + y + ")" : "";
+    };
+    const end = (ok) => () => {
+      const g = s.current;
+      s.current = null;
+      if (!g) return;
+      const v = g.d / Math.max(1, Date.now() - g.at);
+      if (ok && (g.d > min || g.d > 24 && v > 0.45)) {
+        to(off, true);
+        el.current && el.current.parentNode.classList.add("going");
+        setTimeout(away, 180);
+      } else to("", true);
+    };
+    return { onPointerDown: (e) => {
+      if (e.button || e.target.closest("button,a,input")) return;
+      s.current = { y: e.clientY, at: Date.now(), d: 0 };
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch (_) {
+      }
+    }, onPointerMove: (e) => {
+      const g = s.current;
+      if (!g) return;
+      g.d = Math.max(0, e.clientY - g.y);
+      to(g.d + "px");
+    }, onPointerUp: end(true), onPointerCancel: end(false) };
+  }
+  function Toast({ t, done }) {
+    const r = useRef(), pull = usePull(r, done, 26, "220px");
+    return /* @__PURE__ */ React.createElement("div", { className: "toast", role: "status", ref: r, ...pull }, /* @__PURE__ */ React.createElement("span", null, t.m), t.undo && /* @__PURE__ */ React.createElement("button", { onClick: () => {
+      t.undo();
+      done();
+    } }, t.label || "Undo"));
+  }
+  function Sheet({ title, onClose, onAll, children, bare: bare2 }) {
+    const r = useRef(), pull = usePull(r, onAll || onClose, 110, "105%");
     useEffect(() => {
       const old = document.activeElement;
       r.current.focus();
@@ -128,7 +169,7 @@
         old && old.focus && old.focus({ preventScroll: true });
       };
     }, []);
-    return /* @__PURE__ */ React.createElement("div", { className: "veil", onClick: (e) => e.target === e.currentTarget && onClose() }, /* @__PURE__ */ React.createElement("section", { className: "sheet", role: "dialog", "aria-modal": "true", "aria-label": title, tabIndex: -1, ref: r }, /* @__PURE__ */ React.createElement("div", { className: "shead" + (bare2 ? " bare" : "") }, /* @__PURE__ */ React.createElement("b", null, title), /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: onClose }, "Done")), /* @__PURE__ */ React.createElement("div", { className: "sbody" }, children)));
+    return /* @__PURE__ */ React.createElement("div", { className: "veil", onClick: (e) => e.target === e.currentTarget && onClose() }, /* @__PURE__ */ React.createElement("section", { className: "sheet", role: "dialog", "aria-modal": "true", "aria-label": title, tabIndex: -1, ref: r }, /* @__PURE__ */ React.createElement("div", { className: "shead" + (bare2 ? " bare" : ""), ...pull }, /* @__PURE__ */ React.createElement("i", { className: "grab", "aria-hidden": "true" }), /* @__PURE__ */ React.createElement("b", null, title), /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: onClose }, "Done")), /* @__PURE__ */ React.createElement("div", { className: "sbody" }, children)));
   }
   const sername = (b) => Series.names(b).map((s) => s.n + (s.k ? " #" + s.k : "")).join(" and ");
   const meta = (b, bare2) => [bare2 ? "" : sername(b), b.y ? b.y < 0 ? -b.y + " BC" : b.y : "", b.p && b.p + " pages"].filter(Boolean).join(" · ");
@@ -1766,13 +1807,13 @@
       setPrefs({ ...prefs, rubric: r });
     }, putMany: (k, l) => l.forEach(([id, d]) => store.put(k, id, d)) };
     const S = TABS.find((t) => t[0] === tab)[2], x = stack[stack.length - 1];
-    return /* @__PURE__ */ React.createElement(Ctx.Provider, { value: v }, /* @__PURE__ */ React.createElement("div", { className: "app" }, /* @__PURE__ */ React.createElement("main", { ref: main }, /* @__PURE__ */ React.createElement(S, { key: tab })), /* @__PURE__ */ React.createElement("nav", { "aria-label": "Main" }, TABS.map(([k, n]) => /* @__PURE__ */ React.createElement("button", { key: k, "aria-current": tab === k ? "page" : void 0, onClick: () => {
+    return /* @__PURE__ */ React.createElement(Ctx.Provider, { value: v }, /* @__PURE__ */ React.createElement("div", { className: "app" }, /* @__PURE__ */ React.createElement("main", { ref: main, className: x || cat || play || story || pic !== null ? "held" : void 0 }, /* @__PURE__ */ React.createElement(S, { key: tab })), /* @__PURE__ */ React.createElement("nav", { "aria-label": "Main" }, TABS.map(([k, n]) => /* @__PURE__ */ React.createElement("button", { key: k, "aria-current": tab === k ? "page" : void 0, onClick: () => {
       setStack([]);
       tab === k ? main.current.scrollTo({ top: 0 }) : go(k);
-    } }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: ICON[k] })), n, k === "friends" && /* @__PURE__ */ React.createElement(Badge, null))))), x && /* @__PURE__ */ React.createElement(Sheet, { key: stack.length + (x.b ? x.b.id : x.m ? x.m.id : x.type) + x.type, title: x.type === "book" ? lib[x.b.id] ? SNAME[lib[x.b.id].status] || "Owned" : "Not on your shelves" : x.type === "no" ? "Not for me" : x.type === "mix" ? "Mix" : x.type === "make" ? "Make a mix" : x.type === "face" ? "Face-off" : x.type === "series" ? "Series" : x.type === "author" ? "Author" : { friend: "Friend", rec: "Recommend", duo2: "Side by side", buddy: "Reading together", buddynew: "Read together", know: "How well do you know them?", invite: "Invite", account: "Account", scan: "Scan a book" }[x.type] || "Add a book", bare: x.type === "mix" || x.type === "book" || x.type === "series" || x.type === "author", onClose: close }, x.type === "book" ? /* @__PURE__ */ React.createElement(BookSheet, { b0: x.b }) : x.type === "no" ? /* @__PURE__ */ React.createElement(NoSheet, { b: x.b }) : x.type === "mix" ? /* @__PURE__ */ React.createElement(MixSheet, { m: x.m }) : x.type === "make" ? /* @__PURE__ */ React.createElement(MakeSheet, null) : x.type === "face" ? /* @__PURE__ */ React.createElement(FaceSheet, null) : x.type === "series" ? /* @__PURE__ */ React.createElement(SeriesSheet, { b: x.b, s: x.s }) : x.type === "author" ? /* @__PURE__ */ React.createElement(AuthorSheet, { a: x.a }) : x.type === "friend" ? /* @__PURE__ */ React.createElement(FriendSheet, { uid: x.uid }) : x.type === "rec" ? /* @__PURE__ */ React.createElement(RecSheet, { b: x.b }) : x.type === "duo2" ? /* @__PURE__ */ React.createElement(Duo2, { b: x.b, uid: x.uid }) : x.type === "buddy" ? /* @__PURE__ */ React.createElement(BuddySheet, { id: x.id }) : x.type === "buddynew" ? /* @__PURE__ */ React.createElement(BuddyNew, { b: x.b }) : x.type === "know" ? /* @__PURE__ */ React.createElement(Know, { uid: x.uid }) : x.type === "invite" ? /* @__PURE__ */ React.createElement(InviteSheet, null) : x.type === "account" ? /* @__PURE__ */ React.createElement(Account, null) : x.type === "scan" ? /* @__PURE__ */ React.createElement(ScanSheet, null) : /* @__PURE__ */ React.createElement(AddSheet, { t: x.t })), play && /* @__PURE__ */ React.createElement(Play, { p: play, onClose: () => setPlay(null) }), cat && /* @__PURE__ */ React.createElement(Sheet, { key: cat, title: "Grading guide", bare: true, onClose: () => openCat(null) }, /* @__PURE__ */ React.createElement(CatSheet, { id: cat })), story && /* @__PURE__ */ React.createElement(Story, { p: story, onClose: () => setStory(null) }), pic !== null && /* @__PURE__ */ React.createElement(Pic, { src: pic, onClose: () => setPic(null) }), toast && /* @__PURE__ */ React.createElement("div", { className: "toast", role: "status", key: toast.k }, /* @__PURE__ */ React.createElement("span", null, toast.m), toast.undo && /* @__PURE__ */ React.createElement("button", { onClick: () => {
-      toast.undo();
-      setToast(null);
-    } }, toast.label || "Undo")));
+    } }, /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, /* @__PURE__ */ React.createElement("path", { d: ICON[k] })), n, k === "friends" && /* @__PURE__ */ React.createElement(Badge, null))))), x && /* @__PURE__ */ React.createElement(Sheet, { key: stack.length + (x.b ? x.b.id : x.m ? x.m.id : x.type) + x.type, title: x.type === "book" ? lib[x.b.id] ? SNAME[lib[x.b.id].status] || "Owned" : "Not on your shelves" : x.type === "no" ? "Not for me" : x.type === "mix" ? "Mix" : x.type === "make" ? "Make a mix" : x.type === "face" ? "Face-off" : x.type === "series" ? "Series" : x.type === "author" ? "Author" : { friend: "Friend", rec: "Recommend", duo2: "Side by side", buddy: "Reading together", buddynew: "Read together", know: "How well do you know them?", invite: "Invite", account: "Account", scan: "Scan a book" }[x.type] || "Add a book", bare: x.type === "mix" || x.type === "book" || x.type === "series" || x.type === "author", onClose: close, onAll: () => setStack([]) }, x.type === "book" ? /* @__PURE__ */ React.createElement(BookSheet, { b0: x.b }) : x.type === "no" ? /* @__PURE__ */ React.createElement(NoSheet, { b: x.b }) : x.type === "mix" ? /* @__PURE__ */ React.createElement(MixSheet, { m: x.m }) : x.type === "make" ? /* @__PURE__ */ React.createElement(MakeSheet, null) : x.type === "face" ? /* @__PURE__ */ React.createElement(FaceSheet, null) : x.type === "series" ? /* @__PURE__ */ React.createElement(SeriesSheet, { b: x.b, s: x.s }) : x.type === "author" ? /* @__PURE__ */ React.createElement(AuthorSheet, { a: x.a }) : x.type === "friend" ? /* @__PURE__ */ React.createElement(FriendSheet, { uid: x.uid }) : x.type === "rec" ? /* @__PURE__ */ React.createElement(RecSheet, { b: x.b }) : x.type === "duo2" ? /* @__PURE__ */ React.createElement(Duo2, { b: x.b, uid: x.uid }) : x.type === "buddy" ? /* @__PURE__ */ React.createElement(BuddySheet, { id: x.id }) : x.type === "buddynew" ? /* @__PURE__ */ React.createElement(BuddyNew, { b: x.b }) : x.type === "know" ? /* @__PURE__ */ React.createElement(Know, { uid: x.uid }) : x.type === "invite" ? /* @__PURE__ */ React.createElement(InviteSheet, null) : x.type === "account" ? /* @__PURE__ */ React.createElement(Account, null) : x.type === "scan" ? /* @__PURE__ */ React.createElement(ScanSheet, null) : /* @__PURE__ */ React.createElement(AddSheet, { t: x.t })), play && /* @__PURE__ */ React.createElement(Play, { p: play, onClose: () => setPlay(null) }), cat && /* @__PURE__ */ React.createElement(Sheet, { key: cat, title: "Grading guide", bare: true, onClose: () => openCat(null), onAll: () => {
+      openCat(null);
+      setStack([]);
+    } }, /* @__PURE__ */ React.createElement(CatSheet, { id: cat })), story && /* @__PURE__ */ React.createElement(Story, { p: story, onClose: () => setStory(null) }), pic !== null && /* @__PURE__ */ React.createElement(Pic, { src: pic, onClose: () => setPic(null) }), toast && /* @__PURE__ */ React.createElement(Toast, { key: toast.k, t: toast, done: () => setToast(null) }));
   }
   openStore().then((s) => {
     Cloud.attach(s);
