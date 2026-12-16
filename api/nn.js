@@ -107,7 +107,7 @@ const signed={
 module.exports=async(req,res)=>{
   res.setHeader('Cache-Control','no-store');const send=(c,o)=>{res.statusCode=c;res.setHeader('Content-Type','application/json');res.end(JSON.stringify(o))};
   try{
-    const ready=!!(URL_&&TOKEN);if(req.method==='GET')return send(200,{ok:true,ready});if(req.method!=='POST')return send(405,{error:'POST only'});if(!ready)return send(503,{error:'Friends is not switched on yet.',ready});
+    const ready=!!(URL_&&TOKEN);if(req.method==='GET'){let db=false;if(ready)try{db=await one('PING')==='PONG'}catch(e){console.error('nn ping',e.message)}return send(200,{ok:true,ready:db,connected:ready})}if(req.method!=='POST')return send(405,{error:'POST only'});if(!ready)return send(503,{error:'Friends is not switched on yet.',ready});
     let b=req.body;if(b===undefined){let s='';for await(const c of req)s+=c;b=s}if(typeof b==='string'||Buffer.isBuffer(b))b=JSON.parse(b.toString()||'{}');b=b||{};const op=String(b.op||'');
     if(Object.hasOwn(open,op))return send(200,await open[op](b,String(req.headers['x-real-ip']||req.headers['x-forwarded-for']||'?').split(',')[0].trim()));
     const tok=String(req.headers.authorization||'').replace(/^Bearer /,''),me=tok&&await one('GET',K('t',sha(tok)));if(!me)return send(401,{error:'Signed out. Use your account key to sign back in.'});
