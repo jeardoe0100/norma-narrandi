@@ -123,8 +123,8 @@
       const g = s.current;
       s.current = null;
       if (!g) return;
-      const v = g.d / Math.max(1, Date.now() - g.at);
-      if (ok && (g.d > min || g.d > 24 && v > 0.45)) {
+      const now = Date.now(), p = g.pts.find((q) => now - q[0] < 110) || [now, g.d], v = (g.d - p[1]) / Math.max(16, now - p[0]);
+      if (ok && (g.d > min && v > -0.2 || g.d > 20 && v > 0.25)) {
         to(off, true);
         el.current && el.current.parentNode.classList.add("going");
         setTimeout(away, 180);
@@ -132,7 +132,7 @@
     };
     return { onPointerDown: (e) => {
       if (e.button || e.target.closest("button,a,input")) return;
-      s.current = { y: e.clientY, at: Date.now(), d: 0 };
+      s.current = { y: e.clientY, d: 0, pts: [[Date.now(), 0]] };
       try {
         e.currentTarget.setPointerCapture(e.pointerId);
       } catch (_) {
@@ -141,6 +141,8 @@
       const g = s.current;
       if (!g) return;
       g.d = Math.max(0, e.clientY - g.y);
+      g.pts.push([Date.now(), g.d]);
+      if (g.pts.length > 40) g.pts.shift();
       to(g.d + "px");
     }, onPointerUp: end(true), onPointerCancel: end(false) };
   }
