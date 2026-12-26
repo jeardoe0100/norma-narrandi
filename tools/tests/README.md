@@ -25,6 +25,7 @@ bash tools/tests/setup.sh
 | `solo.py` | Goal, timer, streak, own shelves, rereads, barcode scanner (fake camera showing `bar.png`). |
 | `t.js` | The friends server against a real Redis: accounts, privacy, sync, recommendations, buddy reads, deleting an account. |
 | `fr.py` | Four phones at once: joining, invites, comparing, recommending, buddy reads, a second phone, signing out. |
+| `shop.js`, `new.py` | New and upcoming books: reading Apple's answers on the server, then search, release dates, the Coming soon section and saving on a phone. Apple's and Open Library's answers are faked. |
 | `q.js`, `s2.js`, `s3.js` | Quiz question sets for every book; series ordering and gaps across the catalogue. |
 
 ## Running

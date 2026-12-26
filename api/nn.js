@@ -17,7 +17,7 @@ const CATS=['characters','relationships','communication','prose','world','tropes
 const rated=r=>CATS.filter(c=>r&&r[c]>0).length,total=r=>{const v=CATS.map(c=>r&&+r[c]||0).filter(Boolean);return v.length?Math.round(v.reduce((a,b)=>a+b)/v.length*10):0};
 const ID=/^[\w.-]{1,90}$/;
 // The public part of a book. Notes, shelves of your own and hidden books never get this far.
-const FACE=['id','gid','t','s','k','a','y','p','avg','cnt','g','cov','ol'],MORE=['status','r','quick','finished','started','page','fav','owned'];
+const FACE=['id','gid','t','s','k','a','y','p','avg','cnt','g','cov','ol','out','img','ap'],MORE=['status','r','quick','finished','started','page','fav','owned'];
 const face=(b,more)=>{if(!b||!ID.test(b.id||'')||!b.t)throw new No('That book could not be read.');const o={};for(const k of more?[...FACE,...MORE]:FACE)if(b[k]!==undefined&&b[k]!==null&&b[k]!=='')o[k]=typeof b[k]==='string'?b[k].slice(0,300):b[k];o.g=(Array.isArray(b.g)?b.g:[]).slice(0,10).map(x=>String(x).slice(0,40));return o};
 const pub=(uid,u)=>({uid,name:u.name,ink:+u.ink||0,seen:+u.seen||0,card:J(u.card)});
 const limit=async(k,n,sec)=>{const[c]=await pipe([['INCR',K('rl',k)],['EXPIRE',K('rl',k),sec,'NX']]);if(c>n)throw new No('Too many tries. Wait a few minutes.',429)};
