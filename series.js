@@ -39,7 +39,9 @@ function build(eng,b,s,lib,more){const key=norm(s.n),all=(index(eng).get(key)||[
   const c={};l.forEach(x=>{c[x.n]=(c[x.n]||0)+1});const name=Object.entries(c).sort((x,y)=>y[1]-x[1])[0];
   const given=(root.LATER||[]).find(r=>norm(r[0])===key);return{key,name:given?given[0]:name?name[0]:s.n,list:numbered,loose,extra,gaps}}
 // Rows of later.js for this series. A catalogue book with the same title wins, so its cover, genres and ratings are used.
-const later=(eng,s,b)=>{const key=norm(s.n),kin=new Set((index(eng).get(key)||[]).map(x=>who(x.b)).concat(who(b)));return(root.LATER||[]).filter(r=>norm(r[0])===key&&(kin.has(fold(r[3]))||kin.has(fold(r[5])))).map(r=>{const a=r[5]||r[3],hit=eng.match(r[2],a);return{k:r[1],b:hit||{id:'l'+key.replace(/ /g,'-')+'-'+fold(r[2]).replace(/ /g,'-').slice(0,40),t:r[2],a,s:r[0],k:r[1],y:r[4],p:0,avg:0,cnt:0,g:(b.g||[]).slice(0,5),core:-1}}})};
+const later=(eng,s,b)=>{const key=norm(s.n),kin=new Set((index(eng).get(key)||[]).map(x=>who(x.b)).concat(who(b)));return(root.LATER||[]).filter(r=>norm(r[0])===key&&(kin.has(fold(r[3]))||kin.has(fold(r[5])))).map(r=>{const a=r[5]||r[3],hit=eng.match(r[2],a);return{k:r[1],b:hit||stub(r,b.g)}})};
+// A book made from a later.js row. Its id has to stay the same, because libraries are saved under it.
+const stub=(r,g)=>({id:'l'+norm(r[0]).replace(/ /g,'-')+'-'+fold(r[2]).replace(/ /g,'-').slice(0,40),t:r[2],a:r[5]||r[3],s:r[0],k:r[1],y:r[4],p:0,avg:0,cnt:0,g:(g||[]).slice(0,5),core:-1});
 /* ---------- one author ---------- */
 // "Kurt Vonnegut Jr." and "Kurt Vonnegut", "Renée Ahdieh" and "Renee Ahdieh" are the same person.
 const akey=a=>fold(a).replace(/ (jr|sr)$/,'').replace(/ /g,'');
@@ -62,6 +64,6 @@ function author(eng,name,lib){const key=akey(name),all=(aindex(eng).get(key)||[]
   const solo=[];for(const x of built.flatMap(g=>g.list).concat(all.map(b=>({b,k:0}))).sort((x,y)=>(y.b.cnt||0)-(x.b.cnt||0))){if(used.has(x.b.id))continue;used.add(x.b.id);const t=title(x.b),own=lib&&lib[x.b.id];if(!own&&(foreign(x.b)||SET.test(x.b.t)||seen.has(t))){extra.push(x);continue}seen.add(t);solo.push({b:x.b,k:0})}
   solo.sort((x,y)=>(x.b.y||9999)-(y.b.y||9999));groups.sort((x,y)=>Math.max(...y.list.map(z=>z.b.cnt||0))-Math.max(...x.list.map(z=>z.b.cnt||0)));
   return{key,groups,solo,extra,all:[...groups.flatMap(g=>g.list),...solo]}}
-root.Series={author,authors,akey,title,SET,names,norm,build,index,later,fold};
+root.Series={author,authors,akey,title,SET,names,norm,build,index,later,stub,fold};
 if(typeof module!=='undefined')module.exports=root.Series;
 })(typeof window!=='undefined'?window:globalThis);

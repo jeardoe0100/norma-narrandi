@@ -21,6 +21,7 @@ bash tools/tests/setup.sh
 | `rate.py 393` | Quiz, Versus, Mixer and the grading guide. |
 | `ser.py 393`, `aut.py 393` | Series pages, author pages, removing and moving books. Open Library answers are faked. |
 | `pull.py`, `flick.py` | Pulling a panel down to close it, the page behind staying still, swiping messages away. |
+| `ord.js`, `ord.py 393` | Reading orders. The first checks the data in `orders.js`; the second taps through the screens. |
 | `solo.py` | Goal, timer, streak, own shelves, rereads, barcode scanner (fake camera showing `bar.png`). |
 | `t.js` | The friends server against a real Redis: accounts, privacy, sync, recommendations, buddy reads, deleting an account. |
 | `fr.py` | Four phones at once: joining, invites, comparing, recommending, buddy reads, a second phone, signing out. |
