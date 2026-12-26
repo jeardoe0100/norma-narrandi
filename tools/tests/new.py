@@ -3,8 +3,8 @@ from urllib.parse import urlparse,parse_qs
 from playwright.async_api import async_playwright
 W=393;T=datetime.date.today();soon=str(T+datetime.timedelta(20));late=str(T-datetime.timedelta(40))
 def bk(i,t,a,out,**k):return{"ap":i,"t":t,"s":"","k":0,"a":a,"out":out,"g":["Fantasy"],"img":"https://is1-ssl.mzstatic.com/image/thumb/a/%d/400x600bb.jpg"%i,"d":"What the publisher says about "+t+".",**k}
-STORE=[bk(11,"Zorblat Court","Brandon Sanderson",soon),bk(12,"Zorblat Winter","Brandon Sanderson",late),bk(13,"The Way of Kings","Brandon Sanderson","2010-08-31")]
-OL=[{"key":"/works/OL9W","title":"Zorblat Winter","author_name":["Brandon Sanderson"],"first_publish_year":T.year,"number_of_pages_median":512},{"key":"/works/OL8W","title":"Old Zorblat","author_name":["Ann Other"],"first_publish_year":1999}]
+STORE=[bk(11,"Zorblat Court","Brandon Sanderson",soon),bk(12,"Zorblat Winter","Brandon Sanderson",late),bk(14,"Dune: The Zorblat of Caladan","Brian Herbert",late),bk(13,"The Way of Kings","Brandon Sanderson","2010-08-31")]
+OL=[{"key":"/works/OL9W","title":"Zorblat Winter","author_name":["Brandon Sanderson"],"first_publish_year":T.year,"number_of_pages_median":512},{"key":"/works/OL7W","title":"Zorblat Winter: A Cosmere Novel","author_name":["Brandon Sanderson"],"first_publish_year":T.year,"subject":["Fantasy"]},{"key":"/works/OL8W","title":"Old Zorblat","author_name":["Ann Other"],"first_publish_year":1999}]
 PNG=bytes.fromhex('89504e470d0a1a0a0000000d4948445200000001000000010806000000 1f15c4890000000d49444154789c6360606060000000050001a5f645400000000049454e44ae426082'.replace(' ',''))
 async def run(p,mode):
     b=await p.chromium.launch();c=await b.new_context(viewport={'width':W,'height':852},device_scale_factor=1.5,service_workers='block');asked=[]
@@ -32,7 +32,7 @@ async def run(p,mode):
       t=await sec.inner_text();print(t.replace('\n',' | '));assert 'Out ' in t and 'Came out' in t and 'Way of Kings' not in t;await g.screenshot(path='/home/claude/shots/new-find.png')
     assert all(k in('q','author','isbn') for a in asked for k in parse_qs(a))
     await g.fill('#findq','zorblat');await g.wait_for_timeout(1800);r=g.locator('.item h3');names=await r.all_inner_texts();print('search',names);z=[x for x in names if 'Zorblat' in x]
-    assert sorted(z)==({'down':['Old Zorblat','Zorblat Winter'],'olDown':['Zorblat Court','Zorblat Winter']}.get(mode,['Old Zorblat','Zorblat Court','Zorblat Winter']))
+    assert sorted(z)==({'down':['Old Zorblat','Zorblat Winter'],'olDown':['Dune: The Zorblat of Caladan','Zorblat Court','Zorblat Winter']}.get(mode,['Dune: The Zorblat of Caladan','Old Zorblat','Zorblat Court','Zorblat Winter']))
     if mode!='down':await g.screenshot(path='/home/claude/shots/new-search.png')
     d=await get();assert json.dumps(d['books'],sort_keys=True)==before,'library changed by looking'
     if mode=='ok':

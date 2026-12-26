@@ -14,16 +14,22 @@ const F='key,title,author_name,first_publish_year,number_of_pages_median,ratings
 async function olSearch(q,n){const d=await get(OL+'/search.json?q='+encodeURIComponent(q)+'&fields='+F+'&limit='+(n||12));return(d.docs||[]).filter(x=>x.key&&x.title).map(fromOL)}
 /* ---------- new and upcoming books ---------- */
 const day=n=>{const d=new Date();d.setDate(d.getDate()+(n||0));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const keyOf=(t,a)=>Series.fold(String(t||'').split(/[:(]/)[0])+'|'+Series.fold(String(a||'').split(',')[0]).split(' ').pop();
+// Same book: same author and same title, not counting brackets or a tail like ": A Novel". Other subtitles count, or "Dune: House Atreides" would pass for "Dune".
+const bare=t=>String(t||'').replace(/\s*\([^)]*\)\s*$/,'').replace(/:[^:]*\b(novel|novella|memoir|thriller|romance|romantasy|mystery|story|stories)\b[^:]*$/i,'');
+const keyOf=(t,a)=>Series.fold(bare(t))+'|'+Series.fold(String(a||'').split(',')[0]).split(' ').pop();
 const IMG=/^https:\/\/[\w.-]+\.mzstatic\.com\/[^\s"'<>]+$/;
 // Everything here answers with an empty list when the store cannot be reached, so the app works as it did without it.
+const inCat=(E,t,a)=>{const b=E&&E.match(t,a);return b&&keyOf(b.t,b.a)===keyOf(t,a)?b:null};
 const store=async p=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);try{const r=await fetch('/api/books?'+new URLSearchParams(p),{signal:c.signal});if(!r.ok)throw 0;const j=await r.json();return(Array.isArray(j.books)?j.books:[]).filter(x=>x&&x.ap&&x.t&&x.a)}catch(e){return[]}finally{clearTimeout(t)}};
 // The store dates the ebook, so its date only counts for books that really are new.
 const news=x=>({...(x.out>=day(-400)?{out:x.out}:{}),...(IMG.test(x.img||'')?{img:x.img}:{}),ap:x.ap,d:str(x.d,1500)});
 function fromStore(x){const l=(window.LATER||[]).find(r=>keyOf(r[2],r[5]||r[3])===keyOf(x.t,x.a)),g=genres(x.g||[]),b=l&&Series.stub?Series.stub(l,g):{id:'i'+x.ap,t:x.t,s:x.s||'',k:x.k||0,a:x.a,y:int((x.out||'').slice(0,4)),p:0,avg:0,cnt:0,g,src:'Apple Books',core:-1};return{...b,...news(x)}}
 // One list from both places. A book the catalogue or Open Library has keeps its record and id, and only gains what it was missing.
-function merge(ol,ap,E,q){const by=new Map();for(const x of ap){const k=keyOf(x.t,x.a);if(!by.has(k))by.set(k,x)}const used=new Set(),o=ol.map(b=>{const k=keyOf(b.t,b.a),x=by.get(k);if(!x)return b;used.add(k);return{...b,...news(x),g:b.g.length?b.g:genres(x.g||[])}});
-  for(const[k,x]of by)if(!used.has(k)&&!Series.SET.test(x.t)){const hit=E&&E.match(x.t,x.a);o.push(hit?{...hit,...news(x)}:fromStore(x))}
+function merge(ol,ap,E,q){const by=new Map();for(const x of ap){const k=keyOf(x.t,x.a);if(!by.has(k))by.set(k,x)}const used=new Set(),one=new Map();
+  // Open Library often has one book several times. Keep the first, with whatever the others know.
+  for(const b of ol){const k=keyOf(b.t,b.a),f=one.get(k);if(!f)one.set(k,{...b});else{if(!f.cov&&b.cov)f.cov=b.cov;if(!f.p&&b.p)f.p=b.p;if(!f.g.length)f.g=b.g}}
+  const o=[...one.values()].map(b=>{const k=keyOf(b.t,b.a),x=by.get(k);if(!x)return b;used.add(k);return{...b,...news(x),g:b.g.length?b.g:genres(x.g||[])}});
+  for(const[k,x]of by)if(!used.has(k)&&!Series.SET.test(x.t)){const hit=inCat(E,x.t,x.a);o.push(hit?{...hit,...news(x)}:fromStore(x))}
   const f=Series.fold(q||''),top=b=>f&&Series.fold(b.t).startsWith(f)?0:1;return o.map((b,i)=>[top(b),i,b]).sort((p,r)=>p[0]-r[0]||p[1]-r[1]).map(x=>x[2])}
 const same=async b=>{const k=keyOf(b.t,b.a),l=await store({q:b.t.split(/[:(]/)[0].trim()+' '+b.a.split(',')[0]});return l.find(x=>keyOf(x.t,x.a)===k)||null};
 let smp;const sample=()=>smp||(smp=window.claude.use('sample').catch(()=>null));
@@ -36,9 +42,9 @@ function fromClaude(x,E){if(!x||!str(x.title)||!str(x.author))return null;const 
 const SHAPE=()=>'Each item: {"title","author","series" (name or ""),"number" (place in series or 0),"year" (first published, number),"pages" (number, 0 if unsure),"genres" (3-6, only from this list: '+window.GENRES.join(', ')+'),"similar" (4-6 well-known books published before 2017 that readers of this one also love, as {"title","author"}),"why"}.';
 async function ask(prompt){const s=await sample();if(!s)throw{code:'not_granted'};let web=false;try{web=!!(await s.limits()).webSearch}catch(e){}return s.json(prompt,web?{webSearch:true}:{})}
 const arr=v=>Array.isArray(v)?v:v&&Array.isArray(v.books)?v.books:[];
-window.Lookup={live,genres,IMG,
+window.Lookup={live,genres,IMG,keyOf,
   // What these authors have out in the last half year or coming up, soonest first. Only the authors' names are sent.
-  async upcoming(names,E){if(!live)return[];const out=[],todo=names.slice();const run=async()=>{while(todo.length){const a=todo.shift(),k=Series.akey(a);for(const x of await store({author:a}))if(x.a.split(',').some(y=>Series.akey(y)===k)&&x.out>=day(-180)&&!Series.SET.test(x.t)){const hit=E.match(x.t,x.a);if(hit&&hit.y&&hit.y<new Date().getFullYear()-1)continue;out.push(hit?{...hit,...news(x)}:fromStore(x))}}};
+  async upcoming(names,E){if(!live)return[];const out=[],todo=names.slice();const run=async()=>{while(todo.length){const a=todo.shift(),k=Series.akey(a);for(const x of await store({author:a}))if(x.a.split(',').some(y=>Series.akey(y)===k)&&x.out>=day(-180)&&!Series.SET.test(x.t)){const hit=inCat(E,x.t,x.a);if(hit&&hit.y&&hit.y<new Date().getFullYear()-1)continue;out.push(hit?{...hit,...news(x)}:fromStore(x))}}};
     await Promise.all([run(),run()]);const seen=new Set();return out.filter(b=>{const k=keyOf(b.t,b.a);return!seen.has(k)&&seen.add(k)}).sort((p,q)=>p.out<q.out?-1:1)},
   // Release date, cover and page count for a book that is missing them. For showing only: it never changes a saved book.
   async info(b){if(!live)return{};const o={};const soon=!b.out&&(!b.y||b.y>=new Date().getFullYear())&&b.core===-1;const[x,p]=await Promise.all([soon&&!b.ap?same(b):null,!b.p?olSearch(b.t.split(/[:(]/)[0]+' '+b.a.split(',')[0],3).catch(()=>[]):[]]);
@@ -56,7 +62,7 @@ window.Lookup={live,genres,IMG,
   async author(name){if(!live)return[];const d=await get(OL+'/search.json?q='+encodeURIComponent('author_name:'+JSON.stringify(name.replace(/["\\]/g,''))+' AND language:eng')+'&fields='+F+'&limit=100'),k=Series.akey(name),y=new Date().getFullYear()-7;
     return(d.docs||[]).filter(x=>x.key&&x.title&&(x.author_name||[]).some(a=>Series.akey(a)===k)&&!Series.SET.test(x.title)&&((x.ratings_count||0)>=5||x.first_publish_year>=y&&x.cover_i)).map(fromOL)},
   // A scanned barcode. The catalogue's own copy wins, so its ratings, genres and suggestions come along.
-  async isbn(n,E){const d=await get(OL+'/search.json?isbn='+encodeURIComponent(n)+'&fields='+F+'&limit=3'),x=(d.docs||[]).find(x=>x.key&&x.title);if(!x){const y=(await store({isbn:n}))[0];return y?E.match(y.t,y.a)||fromStore(y):null}const b=fromOL(x);return E.match(b.t,b.a)||b},
+  async isbn(n,E){const d=await get(OL+'/search.json?isbn='+encodeURIComponent(n)+'&fields='+F+'&limit=3'),x=(d.docs||[]).find(x=>x.key&&x.title);if(!x){const y=(await store({isbn:n}))[0];return y?inCat(E,y.t,y.a)||fromStore(y):null}const b=fromOL(x);return E.match(b.t,b.a)||b},
   async cover(b){let d,bad;try{d=await get(OL+'/search.json?title='+encodeURIComponent(b.t.split(/[:(]/)[0].trim())+'&author='+encodeURIComponent(b.a.split(',')[0])+'&fields=key,cover_i&limit=5')}catch(e){bad=e}const x=d&&(d.docs||[]).find(x=>x.cover_i);if(x)return x.cover_i;if(b.y>=2018){const y=await same(b);if(y&&IMG.test(y.img||''))return y.img}if(bad)throw bad;return 0},
   async about(b){
     if(live){const shop=async()=>{const x=await same(b);return x&&x.d?{text:str(x.d,1500),from:'Apple Books'}:null};if(b.ap){const x=await shop();if(x)return x}const own=await(async()=>{let key=b.ol;if(!key){const r=await olSearch(b.t+' '+b.a.split(',')[0],3);if(!r[0])return{text:''};key=r[0].ol;b={...b,cov:r[0].cov}}
