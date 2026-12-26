@@ -11,13 +11,17 @@ function book(r){if(!r||r.kind!=='ebook'||!r.trackId||!r.trackName||!r.artistNam
   const out=/^\d{4}-\d\d-\d\d/.test(r.releaseDate||'')?r.releaseDate.slice(0,10):'',img=/^https:\/\/[\w.-]+\.mzstatic\.com\//.test(r.artworkUrl100||'')?r.artworkUrl100.replace(/\/\d+x\d+(bb|w)?([^/]*)$/,'/400x600bb$2'):'';
   let g=(Array.isArray(r.genres)?r.genres:[]).filter(y=>typeof y==='string'&&y!=='Books');if(g.length>1)g=g.filter(y=>y!=='Sci-Fi & Fantasy'&&y!=='Fiction & Literature');
   return{ap:r.trackId,t:x.t.slice(0,200),s:x.s.slice(0,120),k:x.k,a:String(r.artistName).split(/\s*(?:&|,| and )\s*/).slice(0,2).join(', ').slice(0,120),out,g:g.slice(0,8),img,d:plain(r.description).slice(0,1500)}}
+// The US store also sells translations. English blurbs are full of these little words; others are not.
+const SMALL=new Set('the and of to is with for her his she he that from this an are when who by it they has as'.split(' '));
+function english(b){if(/[^\u0000-\u024f\u2000-\u206f]/.test(b.t)||/\b(utg\u00e5va|edici\u00f3n|\u00e9dition|ausgabe|edizione|tome|band|tom) ?\d*\b/i.test(b.t))return false;const w=b.d.toLowerCase().match(/\p{L}+/gu)||[];return w.length<12||w.filter(x=>SMALL.has(x)).length/w.length>.14}
 module.exports=async(req,res)=>{const send=(c,o,keep)=>{res.statusCode=c;res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control',keep?'public, max-age=3600, s-maxage=43200, stale-while-revalidate=604800':'no-store');res.end(JSON.stringify(o))};
   if(req.method!=='GET')return send(405,{error:'GET only'});
   const p=new URL(req.url,'http://x').searchParams,q=text(p.get('q'),120),a=text(p.get('author'),80),n=String(p.get('isbn')||'').replace(/[^\dX]/gi,'').slice(0,13);
   const u=n.length>=10?'https://itunes.apple.com/lookup?isbn='+n:'https://itunes.apple.com/search?'+new URLSearchParams({term:a||q,country:'US',media:'ebook',entity:'ebook',...(a?{attribute:'authorTerm'}:{}),limit:a?'200':'25'});
   if(n.length<10&&(a||q).length<2)return send(400,{error:'Nothing to look for'});
   try{const r=await fetch(u,{signal:AbortSignal.timeout(7000),headers:{Accept:'application/json'}});if(!r.ok)throw new Error('store '+r.status);const j=await r.json();let l=(j.results||[]).map(book).filter(Boolean);
+    if(q&&!a){const f=q.toLowerCase();l=l.filter(b=>english(b)||b.t.toLowerCase().startsWith(f))}
     // An author's list is only used for what is new, so leave the backlist out of the answer.
-    if(a){const from=new Date(Date.now()-365*864e5).toISOString().slice(0,10);l=l.filter(b=>b.out>=from)}
+    if(a){const from=new Date(Date.now()-365*864e5).toISOString().slice(0,10);l=l.filter(b=>b.out>=from&&english(b))}
     return send(200,{books:l},true)}catch(e){console.error('books',e.message);return send(502,{error:'The book store did not answer.'})}};
-module.exports.book=book;
+module.exports.book=book;module.exports.english=english;
